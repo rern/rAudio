@@ -20,17 +20,11 @@
 #>hwaddress=hw:1,0 # or hw:Headphones:0
 
 outputdevice=$( getContent $dirsystem/audio-output )
-lines=$( sed -n -E '/^   *|Loopback/! {s/^ |\[.*- //g; s/bcm2835/On-board/; p}' /proc/asound/cards )
-lastcard=$( tail -n 1 <<< $lines | cut -c 1 )
-while read line; do # 1 On-board Headphones
-	name=${line:2}
+lines=$( sed -n -E '/^   *|Loopback/! {s/^ |\[.*- //g; s/bcm2835/On-board/; p}' /proc/asound/cards ) # N name_of_card
+while read line; do
 	CARD=${line:0:1}
-	LISTDEVICE+=', "'$name'": "hw:'$CARD'"'
-	if [[ $CARD == $lastcard && $outputdevice ]]; then # last card - not on-board
-		NAME=$outputdevice
-	else
-		NAME=$name
-	fi
+	[[ $line != *On-board* && $outputdevice ]] && NAME=$outputdevice || NAME=${line:2} # last card - not on-board
+	LISTDEVICE+=', "'$NAME'": "hw:'$CARD'"'
 	file_usbmixer=/proc/asound/card$CARD/usbmixer
 	if [[ -e $file_usbmixer ]]; then
 		usbmixer=$( sed -n -E '/^Card/ {s/^Card: | at .*//g; p}' $file_usbmixer )
