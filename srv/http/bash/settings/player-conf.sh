@@ -258,6 +258,6 @@ fi
 if [[ $EQUALIZER ]]; then
 	VALUE=$( getVar current $dirsystem/equalizer.json )
 	player=$( < $dirshm/player )
-	[[ $player == airplay || $player == spotify ]] && USER=root || USER=mpd
+	[[ $player == airplay || $player == spotify ]] && USR=root || USR=mpd
 	equalizer
 fi
