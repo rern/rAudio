@@ -103,6 +103,8 @@ elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
 	type           "alsa"
 	auto_resample  "no"
 	mixer_type     "'$mixertype'"'
+#		[[ $mixertype == hardware ]] && AUDIOOUTPUT+='
+#	mixer_control  "'$mixer'"'
 #--------------->
 	elif [[ ! -e $dirsystem/snapclientserver ]]; then # not client + server on same device
 		hw=hw:$card
@@ -115,14 +117,6 @@ elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
 	auto_resample  "no"
 	auto_format    "no"
 	mixer_type     "'$mixertype'"'
-		if [[ $mixertype == hardware ]]; then # mixer_device must be card index
-			AUDIOOUTPUT+='
-	mixer_control  "'$mixer'"
-	mixer_device   "'$hw'"'
-			[[ -e $dirmpdconf/replaygain.conf && -e $dirsystem/replaygain-hw ]] && \
-				AUDIOOUTPUT+='
-	replay_gain_handler "mixer"'
-		fi
 		[[ -e "$dirsystem/dop-$name" ]] && \
 			AUDIOOUTPUT+='
 	dop            "yes"'
@@ -133,6 +127,13 @@ elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
 $( sed 's/^/\t/' "$customfile" )"
 		fi
 #--------------->
+	fi
+	if [[ $mixertype == hardware ]]; then # mixer_device must be card index
+		AUDIOOUTPUT+='
+	mixer_control  "'$mixer'"'
+		[[ -e $dirmpdconf/replaygain.conf && -e $dirsystem/replaygain-hw ]] && \
+			AUDIOOUTPUT+='
+	replay_gain_handler "mixer"'
 	fi
 	if [[ $AUDIOOUTPUT ]]; then
 ######## >
@@ -256,8 +257,8 @@ if [[ -e /bin/spotifyd && ! -e $dirmpdconf/snapserver.conf ]]; then
 fi
 
 if [[ $EQUALIZER ]]; then
-	VALUE=$( getVar current $dirsystem/equalizer.json )
 	player=$( < $dirshm/player )
 	[[ $player == airplay || $player == spotify ]] && USR=root || USR=mpd
+	VALUES=$( jq '.preset[.active]' $dirsystem/equalizer.json )
 	equalizer
 fi
