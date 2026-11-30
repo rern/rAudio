@@ -51,6 +51,9 @@ pre hr.hrlight {
 	overflow    : auto;
 	user-select : text;
 }
+#infoBox {
+	margin: 0 auto;
+}
 .cbm  { background: var( --cml ); }
 .cbg  { background: #00ff00; }
 .cbgr { background: var( --cg ); }
