@@ -24,7 +24,6 @@ lines=$( sed -n -E '/^   *|Loopback/! {s/^ |\[.*- //g; s/bcm2835/On-board/; p}' 
 while read line; do
 	CARD=${line:0:1}
 	[[ $line != *On-board* && $outputdevice ]] && NAME=$outputdevice || NAME=${line:2} # last card - not on-board
-	LISTDEVICE+=', "'$NAME'": "hw:'$CARD'"'
 	file_usbmixer=/proc/asound/card$CARD/usbmixer
 	if [[ -e $file_usbmixer ]]; then
 		usbmixer=$( sed -n -E '/^Card/ {s/^Card: | at .*//g; p}' $file_usbmixer )
@@ -39,6 +38,7 @@ while read line; do
 	lastword=$( awk '{print $NF}' <<< $NAME )
 	[[ $lastword == *-* && $lastword =~ ^[a-z0-9-]+$ ]] && NAME=$( sed 's/ [^ ]*$//' <<< $NAME )
 	card_name+="$CARD^$NAME"$'\n'
+	LISTDEVICE+=', "'$NAME'": "hw:'$CARD'"'
 done <<< $lines
 
 if [[ $usbcard ]]; then
