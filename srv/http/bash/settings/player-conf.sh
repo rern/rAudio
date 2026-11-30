@@ -135,7 +135,7 @@ $( sed 's/^/\t/' "$customfile" )"
 			AUDIOOUTPUT+='
 	replay_gain_handler "mixer"'
 	fi
-	if [[ $AUDIOOUTPUT ]]; then
+	if [[ ! $CAMILLADSP && $AUDIOOUTPUT ]]; then
 ######## >
 		echo "\
 audio_output {
