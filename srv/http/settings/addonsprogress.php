@@ -66,6 +66,15 @@ pre hr.hrlight {
 .cw   { color: var( --cw ) }
 </style>
 
+<div id="infoOverlay" class="info hide">
+	<div id="infoBox">
+		<div id="infoTopBg">
+			<div id="infoTop"><i class="i-addons"></i><a id="infoTitle"><?=$title?></a></div>
+		</div>
+		<div id="infoList"><div class="infomessage"><?=$postmessage?></div></div>
+		<div class="infobtn infobtn-primary">OK</div>
+	</div>
+</div>
 <p class="addontitle gr"><i class="titleicon i-gear blink"></i>&ensp;<wh><?=$title?></wh> - <?=$label?> ...</p>
 <pre class="progress">
 <script> // js must be here before php flush start
@@ -166,19 +175,11 @@ proc_close( $proc );
 ?>
 </pre>
 </div>
-<div id="infoOverlay" class="info hide">
-	<div id="infoBox">
-		<div id="infoTopBg">
-			<div id="infoTop"><i class="i-addons"></i><a id="infoTitle"><?=$title?></a></div>
-		</div>
-		<div id="infoList"><div class="infomessage"><?=$postmessage?></div></div>
-		<div class="infobtn infobtn-primary">OK</div>
-	</div>
-</div>
 
 <script> // run after php flush end
 setTimeout( () => clearInterval( scroll ), 1000 );
 E.titleicon.classList.remove( 'blink' );
+E.container.after( E.info );
 E.info.classList.remove( 'hide' );
 E.done = true;
 </script>
