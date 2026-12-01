@@ -1,6 +1,6 @@
 <?php
 $hreficon  = 'href="/assets/img/icon.png?v=1787386245"';
-$hash      = '?v='.time();
+$hash      = '?v=1796087024';
 $dirassets = '/srv/http/assets/';
 $dirdata   = '/srv/http/data/';
 $dirsystem = $dirdata.'system/';
@@ -96,7 +96,7 @@ echo $html.'
 ';
 //------------------------------------------------------------------------------------------
 $pageicon = $page ? icon(  $page.' page-icon' ) : '';
-$html_end  =  $keyboard ?? '';
+$html_end = $keyboard ?? '';
 if ( ! $add_guide && ! $log_pass )  {
 	$html_end.= '
 	<div id="infoOverlay" class="hide" tabindex="-1"></div>
