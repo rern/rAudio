@@ -1206,8 +1206,9 @@ var COMMON    = {
 	, debugConsole  : data => {
 		console.log( '%cDebug:', 'color:red' );
 		if ( typeof data === 'string' ) {
-			console.log( JSON.parse( data ) );
 			console.log( "status -P '"+ data +"'" );
+			cmd = JSON.parse( data ).filesh;
+			console.log( cmd[ 0 ] +' "'+ cmd[ 1 ] +'"' )
 		} else {
 			var bashcmd = COMMON.baseName( data.filesh );
 			if ( data.args ) bashcmd += ' "\\\n'+ data.args.join( '\n' ).replace( /"/g, '\\"' ) +'"';
