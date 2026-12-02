@@ -36,7 +36,7 @@ fi
 [[ -e $dirshm/audiocd ]] && audioCDplClear
 playerActive upnp && mpc -q clear
 if [[ $REBOOT ]]; then
-	delay=$( systemd-analyze | awk '/^Startup/ {s=$NF; sub(/s$/,"",s); printf "%.0f\n", s*1000 + 8000}' )
+	delay=$( systemd-analyze | awk '/^Startup/ {s=$NF; sub(/s$/,"",s); printf "%d\n", s + 8}' )
 else
 	case $( tr '\0' ' ' < /proc/device-tree/compatible ) in
 		*bcm271[12]* ) delay=10;;
@@ -44,7 +44,7 @@ else
 		*            ) delay=16;;
 	esac
 fi
-pushData power '{ "type": "'$CMD'", "delay": '$delay' }'
+pushData power '{ "type": "'$CMD'", "delay": '$(( delay * 1000 ))' }'
 if mount | grep -q -m1 $dirnas; then
 	umount -l $dirnas/* &> /dev/null
 	sleep 3
