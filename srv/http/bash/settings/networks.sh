@@ -41,7 +41,7 @@ btrename )
 connect )
 	if [[ $ADDRESS ]]; then
 		ipOnline $ADDRESS && echo -1 && exit
-# --------------------------------------------------------------------
+# ------------------------------------------------------------------------------
 		iptype=static
 	else
 		iptype=dhcp
@@ -83,7 +83,7 @@ disconnect )
 lanedit )
 	if [[ $ADDRESS ]]; then
 		ipOnline $ADDRESS && echo -1 && exit
-# --------------------------------------------------------------------
+# ------------------------------------------------------------------------------
 	fi
 	file=$( ls /etc/systemd/network/e* | head -n 1 )
 	if [[ $ADDRESS ]]; then # static
@@ -121,33 +121,23 @@ profileforget )
 	rm "/etc/netctl/$SSID"
 	pushRefresh
 	;;
-usbbluetoothon ) # from usbbluetooth.rules
-	[[ -e $dirshm/btonboard ]] && exit # suppress onboard
-# --------------------------------------------------------------------
-	systemctl start bluetooth
-	[[ ! -e $dirshm/startup ]] && exit # suppress on startup
-# --------------------------------------------------------------------
-	sleep 3
-	notify bluetooth 'USB Bluetooth' Ready
-	pushRefresh
+usbbluetooth* ) # from usbbluetooth.rules
+	if [[ $CMD == *on ]]; then
+		systemctl start bluetooth
+	else
+		! [[ $( rfkill list bluetooth ) ]] && systemctl stop bluetooth
+	fi
 	;;
-usbbluetoothoff ) # from usbbluetooth.rules
-	[[ -e $dirshm/btonboard ]] && exit # suppress onboard
-# --------------------------------------------------------------------
-	! [[ $( rfkill list bluetooth ) ]] && systemctl stop bluetooth
-	notify bluetooth 'USB Bluetooth' Removed
-	pushRefresh
-	;;
-usbwifion )
-	sleep 1 && iw $( netDevice w ) set power_save off
-	[[ ! -e $dirshm/startup ]] && exit # suppress on startup
-# --------------------------------------------------------------------
-	notify wifi 'USB Wi-Fi' Ready
-	pushRefresh
-	;;
-usbwifioff )
-	notify wifi 'USB Wi-Fi' Removed
-	pushRefresh
+usbwifi* ) # from usbwifi.rules
+	[[ $CMD == *on ]] && sleep 1 && iw $( netDevice w ) set power_save off
 	;;
 
 esac
+
+if [[ $CMD == usb* && -e $dirshm/startup ]]; then
+	icon=$( sed -E 's/^usb|on|off//g' <<< $CMD )
+	[[ $icon == b* ]] && type=Bluetooth || type=Wi-Fi
+	[[ ${CMD: -2} == on ]] && msg=Ready || msg=Removed
+	notify $icon "USB $type" $msg
+	pushRefresh
+fi
