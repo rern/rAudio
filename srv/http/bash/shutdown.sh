@@ -36,12 +36,15 @@ fi
 [[ -e $dirshm/audiocd ]] && audioCDplClear
 playerActive upnp && mpc -q clear
 if [[ $REBOOT ]]; then
-	startup=$( systemd-analyze | sed -n '/^Startup/ {s/.*= //; s/[^0-9]//g; p}' )
-	pushData power '{ "type": "reboot", "startup": '$startup' }'
+	delay=$( systemd-analyze | awk '/^Startup/ {s=$NF; sub(/s$/,"",s); printf "%.0f\n", s*1000 + 8000}' )
 else
-	pushData power '{ "type": "off" }'
+	case $( tr '\0' ' ' < /proc/device-tree/compatible ) in
+		*bcm271[12]* ) delay=10;;
+		*bcm2837*    ) delay=12;;
+		*            ) delay=16;;
+	esac
 fi
-
+pushData power '{ "type": "'$CMD'", "delay": '$delay' }'
 if mount | grep -q -m1 $dirnas; then
 	umount -l $dirnas/* &> /dev/null
 	sleep 3

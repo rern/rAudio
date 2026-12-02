@@ -62,19 +62,19 @@ W             = {  // from websocket.py (server)
 		if ( title === 'Server rAudio' && PAGE === 'system' ) $( 'li[data-mountpoint="/mnt/MPD/NAS"]' ).toggleClass( 'current profile' );
 	}
 	, power     : data => {
-		var action  = data.type;
-		V[ action ] = true;
-		WS          = null;
+		WS.close();
+		WS             = null;
+		V[ data.type ] = true;
 		COMMON.loader();
-		BANNER( action +' blink', 'Power', COMMON.capitalize( action ) +' ...', -1 );
-		if ( action === 'off' ) {
+		BANNER( data.type +' blink', 'Power', COMMON.capitalize( data.type ) +' ...', -1 );
+		if ( data.type === 'off' ) {
 			$( 'body' ).children().not( '#banner, #loader' ).remove();
 			setTimeout( () => {
-				$( '#banner' ).addClass( 'hide' );
+				$( '#banner' ).remove();
 				$( '#loader svg' ).css( 'animation', 'unset' );
-			}, 12000 );
+			}, data.delay );
 		} else { // reconnect after reboot
-			setTimeout( WEBSOCKET.connect, data.startup + 8000 ); // add shutdown 8s
+			setTimeout( WEBSOCKET.connect, data.delay );
 		}
 	}
 	, relays    : data => {
@@ -1513,14 +1513,13 @@ var COMMON    = {
 			, message     : ICON( 'raudio gr' ) +'&ensp;<a style="font-weight: 300">r A u d i o</a>'
 			, buttonlabel : ICON( 'reboot' ) +'Reboot'
 			, buttoncolor : V.orange
-			, button      : COMMON.powerOk
+			, button      : () => COMMON.powerOk( 'reboot' )
 			, oklabel     : ICON( 'power' ) +'Off'
 			, okcolor     : V.red
 			, ok          : () => COMMON.powerOk( 'off' )
 		} );
 	}
 	, powerOk       : ( action, confirm ) => {
-		if ( ! action ) action = 'reboot';
 		V[ action ] = true;
 		COMMON.loader();
 		BASH( [ 'shutdown.sh', action, confirm || false, 'CMD CONFIRM' ], std => {
