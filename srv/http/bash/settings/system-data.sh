@@ -58,24 +58,26 @@ fi
 if [[ -e $dirshm/system ]]; then
 	system=$( < $dirshm/system )
 else
-	soc=$( tr '\0' '\n' < /proc/device-tree/compatible )
-	model=$( tr '\0' '\n' < /proc/device-tree/model )
-	if [[ $model == Raspberry* ]]; then
-		soc=$( sed -n -E '$ {s/.*,(.*)/Broadcom \U\1/ p}' <<< $soc )
+	soc=$( tr -d '\0' < /proc/device-tree/compatible )
+	model=$( tr -d '\0' < /proc/device-tree/model )
+	if [[ $model == Raspberry* ]]; then # Raspberry ...
+		soc=${soc/*,} # ...brcm,bcm2711
 		case $( awk '/^Revision/ {print $NF}' /proc/cpuinfo ) in
-			902120 ) soc='Broadcom RP3A0';; # zero 2w
+			902120 ) soc=RP3A0;; # zero 2w
 			a020d3 ) soc+=B0; touch $dirshm/rpi3plus;;
 		esac
+		soc="Broadcom ${soc^^}"
 	else
-		if [[ $model == *BeagleBone* ]]; then # TI AM335x BeagleBone Black; ti,am335x-bone-black
-			model=${model/*Beagle/Beagle}
-			[[ $( head -n 1 <<< $soc ) == *bone ]] && soc='TI AM3359' || soc='TI AM3358'
-		elif [[ $model == Cubietech* ]]; then # Cubietech Cubieboard2; allwinner,sun7i-a20
-			soc=$( sed -n -E '$ {s/^(.*),.*-(.*)/\u\1 \U\2/ p}' <<< $soc )
+		if [[ $model == *BeagleBone* ]]; then # ... BeagleBone ...
+			model=$( cut -d' ' -f3- <<< $model )
+			soc=$( cut -d' ' -f1-2 <<< $model )
+		elif [[ $model == Cubietech* ]]; then # Cubietech ...
+			soc=${soc/*-} # ...allwinner,sun7i-a20
+			soc="Allwinner ${soc^^}"
 		fi
 	fi
-	cpus=$( tr '\0' '\n' < /proc/device-tree/cpus/cpu@0/compatible | sed -E 's/^arm,cortex-a/ARM Cortex-A/
-																			 s/^arm,(arm.*)/\U\1/' )
+	cpus=$( tr -d '\0' < /proc/device-tree/cpus/cpu@0/compatible | sed -E  's/^arm,cortex-a/ARM Cortex-A/
+																			s/^arm,(arm.*)/\U\1/' )
 	cores=$( nproc --all )
 	(( $cores > 1 )) && cpus+=" x $cores"
 	khz=$( < /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq )
