@@ -255,7 +255,7 @@ var CONTEXT  = {
 								  icon    : I.icon
 								, title   : I.title
 								, message : 'Name already exists: <wh> '+ name +'</wh>'
-								, ok      : CONTEXT.plRename
+								, ok      : CONTEXT.playlists.rename
 							} );
 							return false
 						}

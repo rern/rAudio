@@ -1961,7 +1961,7 @@ var PLAYLIST  = {
 							   +'<br><br>Already exists.'
 				, buttonlabel : ICON( 'undo' ) +'Rename'
 				, buttoncolor : V.orange
-				, button      : () => rename ? CONTEXT.plRename() : PLAYLIST.new( name )
+				, button      : () => rename ? CONTEXT.playlists.rename() : PLAYLIST.new( name )
 				, oklabel     : ICON( 'flash' ) +'Replace'
 				, ok          : () => rename ? PLAYLIST.playlists.save( name, oldname, 'replace' ) : PLAYLIST.playlists.save( name, '' , 'replace' )
 			} );
