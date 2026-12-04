@@ -20,8 +20,34 @@ case 'single':
 	exit;
 //----------------------------------------------------------------------------------
 case 'playlists':
-	$PUSH    = isset( $argv[ 2 ] );
+	$action  = $post->action ?? '';
+	$PUSH    = $action || isset( $argv[ 2 ] );
+	if ( $action ) {
+		switch( $action ) {
+			case 'delete':
+				$MPD->playlist( $post->name )->delete();
+				break;
+			case 'rename':
+				$MPD->playlist( $post->oldname )->rename( $post->name );
+				break;
+			case 'replace':
+				$MPD->playlist( $post->name )->delete();
+				$MPD->playlist( $post->name )->save();
+				break;
+			case 'save':
+				if ( file_exists( $dirdata.'playlists/'.$post->name.'.m3u' ) ) exit( -1 );
+//----------------------------------------------------------------------------------
+				$MPD->playlist( $post->name )->save();
+				break;
+		}
+	}
 	$lists   = $MPD->playlists();
+	$count   = count( $lists );
+	if ( $action === 'delete' || $action === 'save' ) {
+		$counts = json_decode( file_get_contents( $dirdata.'mpd/counts' ) );
+		$counts->playlists = $counts;
+		file_put_contents( $dirdata.'mpd/counts', json_encode( $counts, JSON_PRETTY_PRINT ) );
+	}
 	foreach( $lists as $list ) {
 		$each       = ( object ) [];
 		$each->name = $list;
@@ -45,7 +71,7 @@ case 'playlists':
 	$data    = [
 		  'html'    => $html
 		, 'indexes' => $indexes
-		, 'count'   => count( $lists )
+		, 'count'   => $count
 	];
 	echo_push( $data );
 	exit;
@@ -91,7 +117,22 @@ case 'delete':
 	$MPD->queue()->delete( $post->target );
 	break;
 case 'playlist': // saved playlist
-	$lists = $MPD->playlist( $post->name )->get_songs( true ); // true - metadata
+	$action = $post->action ?? '';
+	if ( $action ) {
+		$PUSH  = true;
+		switch( $action ) {
+			case 'add':
+				$MPD->playlist( $post->name )->add( $post->file, $post->pos ?? '' );
+				break;
+			case 'move':
+				$MPD->playlist( $post->name )->move_song( $post->pos, $post->to );
+				break;
+			case 'remove':
+				$MPD->playlist( $post->name )->remove_song( $post->pos );
+				break;
+		}
+	}
+	$lists  = $MPD->playlist( $post->name )->get_songs( true ); // true - metadata
 	break;
 case 'similar':
 	$PUSH  = true;

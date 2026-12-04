@@ -217,38 +217,6 @@ plclear )
 remount )
 	mount -a
 	;;
-savedpldelete )
-	mpc -q rm "$NAME"
-	savedPlCount
-	;;
-savedpledit ) # $DATA: remove - file, add - position-file, move - from-to
-	plfile="$dirplaylists/$NAME.m3u"
-	if [[ $ACTION == remove ]]; then
-		sed -i "$POS d" "$plfile"
-	elif [[ $ACTION == add ]]; then
-		[[ $TO == last ]] && echo "$FILE" >> "$plfile" || sed -i "$TO i$FILE" "$plfile"
-	else # move
-		track=$( sed -n "$FROM p" "$plfile" )
-		[[ $FROM < $TO ]] && (( TO++ ))
-		sed -i -e "$FROM d" -e "$TO i$track" "$plfile"
-	fi
-	pushSavedPlaylist
-	;;
-savedplrename )
-	mpc renplaylist "$NAME" "$NEWNAME"
-	pushSavedPlaylist
-	;;
-savedplsave )
-	if [[ $REPLACE ]]; then
-		mpc -q rm "$NAME"
-	elif [[ -e "$dirplaylists/$NAME.m3u" ]]; then
-		echo -1
-		exit
-# --------------------------------------------------------------------
-	fi
-	mpc -q save "$NAME"
-	savedPlCount
-	;;
 screenoff )
 	xExportEnv off
 	;;

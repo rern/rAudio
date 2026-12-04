@@ -1838,7 +1838,7 @@ var PLAYLIST  = {
 		, position : pos => {
 			var plname = $( '#pl-title .lipath' ).text();
 			BANNER( 'playlists', V.pladd.name, 'Add ...' );
-			BASH( [ 'savedpledit', plname, 'add', pos, V.pladd.path, 'CMD NAME ACTION TO FILE' ], () => {
+			LIST( { playlist: 'playlist', action: 'add', file: V.pladd.path, pos: pos }, () => {
 				PLAYLIST.playlists.list( plname );
 				if ( pos === 'last' ) {
 					setTimeout( () => $( 'html, body' ).animate( { scrollTop: ( $( '#pl-savedlist li' ).length - 3 ) * 49 } ), 300 );
@@ -1939,11 +1939,11 @@ var PLAYLIST  = {
 		}
 		, save          : ( name, oldname, replace ) => {
 			if ( oldname ) {
-				BASH( [ 'savedplrename', oldname, name, replace, 'CMD NAME NEWNAME REPLACE' ], data => {
+				LIST( { playlist: 'playlists', action: 'rename', oldname: oldname, name: name }, data => {
 					if ( data == -1 ) PLAYLIST.playlists.saveExist( 'rename', name, oldname );
 				} );
 			} else {
-				BASH( [ 'savedplsave', name, replace, 'CMD NAME REPLACE' ], data => {
+				LIST( { playlist: 'playlists', action: replace || 'save', name: name }, data => {
 					if ( data == -1 ) {
 						PLAYLIST.playlists.saveExist( 'save', name );
 					} else {
@@ -2162,13 +2162,6 @@ var PLAYLIST  = {
 		}
 	}
 	, skip        : () => {
-		if ( ! $( '#pl-list li' ).length ) {
-			LIST( { playlist: 'current' }, data => {
-				$( '#pl-list' ).html( data.html ).promise().done( PLAYLIST.skip );
-			}, 'json' );
-			return
-		}
-
 		UTIL.intervalClear();
 		if ( ! S.stop ) {
 			PROGRESS.set( 0 );
@@ -2212,7 +2205,7 @@ var PROGRESS  = {
 		}
 	}
 	, seek    : () => {
-		BASH( [ 'seek', S.elapsed, S.stop || '', 'CMD ELAPSED STOP' ] );
+		BASH( [ 'seek', S.elapsed, S.stop, 'CMD ELAPSED STOP' ] );
 		if ( S.stop ) {
 			S.state = 'pause'; 
 			PLAYBACK.button.controls();

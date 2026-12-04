@@ -1206,9 +1206,13 @@ var COMMON    = {
 	, debugConsole  : data => {
 		console.log( '%cDebug:', 'color:red' );
 		if ( typeof data === 'string' ) {
-			console.log( "status -P '"+ data +"'" );
-			cmd = JSON.parse( data ).filesh;
-			console.log( cmd[ 0 ] +' "'+ cmd[ 1 ] +'"' )
+			cmd = JSON.parse( data );
+			if ( 'filesh' in cmd ) {
+				console.log( "status -P '"+ data +"'" );
+				console.log( cmd.filesh[ 0 ] +' "'+ cmd.filesh[ 1 ] +'"' );
+			} else {
+				console.log( Object.keys( cmd )[ 0 ] +'.php', cmd );
+			}
 		} else {
 			var bashcmd = COMMON.baseName( data.filesh );
 			if ( data.args ) bashcmd += ' "\\\n'+ data.args.join( '\n' ).replace( /"/g, '\\"' ) +'"';

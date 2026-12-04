@@ -526,13 +526,6 @@ pushRefresh() {
 		$dirsettings/$page-data.sh push
 	done
 }
-pushSavedPlaylist() {
-	if [[ $( ls $dirdata/playlists ) ]]; then
-		php /srv/http/playlist.php playlists push
-	else
-		pushData playlists '{ "count": 0 }'
-	fi
-}
 pushStatus() {
 	$dirbash/status-push.sh
 }
@@ -553,12 +546,6 @@ radioStop() {
 	rm -f $dirshm/radio
 	pushStatus
 	[[ -e $dirsystem/mpdoled ]] && systemctl stop mpd_oled
-}
-savedPlCount() {
-	playlists=$( ls $dirplaylists | wc -l )
-	grep -q '"playlists".*,' $dirmpd/counts && playlists+=,
-	sed -i -E 's/("playlists" *: ).*/\1'$playlists'/' $dirmpd/counts
-	pushSavedPlaylist
 }
 scrobble() {
 	readarray -t data <<< $1
@@ -594,7 +581,7 @@ skip() { # context.js, nextPrevious
 	[[ $( mpc current ) == cdda* ]] && notify 'audiocd blink' 'Audio CD' 'Change track ...'
 	mpc -q play $POS
 	[[ $ACTION != play ]] && mpc -q stop
-	[[ -e $dirsystem/librandom ]] && libraryRandom || pushData mpdplayer '{ "position": '$POS' }'
+	[[ -e $dirsystem/librandom ]] && libraryRandom || $dirbash/status-push.sh
 }
 splashRotate() {
 	local dirimg rotate

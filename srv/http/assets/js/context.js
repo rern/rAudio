@@ -223,15 +223,19 @@ var CONTEXT  = {
 				, oklabel : ICON( 'remove' ) +'Delete'
 				, okcolor : V.red
 				, ok      : () => {
-					BASH( [ 'savedpldelete', V.list.name, 'CMD NAME' ] );
+					LIST( { playlist: 'playlists', action: 'delete', name: V.list.name } );
 					$LI.remove();
 				}
 			} );
 		}
 		, remove     : () => {
 			LOCAL();
-			var plname = $( '#pl-title .lipath' ).text();
-			BASH( [ 'savedpledit', plname, 'remove', $LI.index() + 1, 'CMD NAME ACTION POS' ] );
+			LIST( {
+				  playlist : 'playlist'
+				, action   : 'remove'
+				, name     : $( '#pl-title .lipath' ).text()
+				, pos      : $LI.index() + 1
+			} );
 			$LI.remove();
 		}
 		, rename     : () => {

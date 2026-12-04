@@ -1418,7 +1418,13 @@ var sortlist = {
 		LIST( { playlist: 'move', target: [ from + 1, to + 1 ] } );
 	}
 	, 'pl-savedlist'  : ( from, to ) => {
-		BASH( [ 'savedpledit', $( '#pl-title .lipath' ).text(), 'move', from + 1, to + 1, 'CMD NAME ACTION FROM TO' ] );
+		LIST( {
+			  playlist : 'playlist'
+			, action   : 'move'
+			, name     : $( '#pl-title .lipath' ).text()
+			, pos      : from + 1
+			, to       : to + 1
+		} );
 		$( '#pl-savedlist li .pos' ).each( ( i, el ) => $( el ).text( i + 1 ) );
 	}
 }
