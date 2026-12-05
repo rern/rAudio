@@ -208,7 +208,7 @@ $( grep -Ev '^#|^$' /etc/pacman.d/mirrorlist )"
 wl )
 	statusCmd 'iw dev'
 	echo
-	statusCmd "iwconfig $( netDevice w )"
+	statusCmd "iw dev $( netDevice w ) link"
 	;;
 wlan )
 	statusCmd 'rfkill list wlan'

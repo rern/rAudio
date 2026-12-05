@@ -284,6 +284,9 @@ pushDirCounts() {
 	[[ $( compgen -G /mnt/MPD/${1^^}/*/ | grep -v $dirshareddata/ ) ]] && tf=true || tf=false
 	pushData counts '{ "'$1'": '$tf' }'
 }
+routerSSID() {
+	iw dev $( netDevice w ) link | sed -n -E '/^\s+SSID: / {s/.*: (.*)/\1/; p}'
+}
 serviceRestartEnable() {
 	systemctl restart $CMD
 	systemctl -q is-active $CMD && systemctl enable $CMD

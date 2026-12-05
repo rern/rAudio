@@ -27,7 +27,7 @@ data+='
 , "nfsconnected" : '$( (( $( lineCount $filesharedip ) > 1 )) && echo true )'
 , "shareddata"   : '$( sharedData )'
 , "snapclient"   : '$( compgen -G $dirsystem/snapclient* > /dev/null && echo true  )'
-, "ssid"         : "'$( iwgetid -r )'"
+, "ssid"         : "'$( routerSSID )'"
 , "stoptimer"    : '$( [[ -e $dirsystem/stoptimer || -e $dirshm/pidstoptimer ]] && echo true )'
 , "wlan"         : '$( exists $dirshm/wlan )
 

@@ -24,7 +24,7 @@ gateway=$( ip -j route | jq -r .[0].gateway )
 
 wlandev=$( netDevice w )
 profiles=$( ls -p /etc/netctl | grep -v /$ )
-current=$( iwgetid -r )
+current=$( routerSSID )
 if [[ $profiles ]]; then
 	while read profile; do
 		ssid=$( quoteEscape $profile )

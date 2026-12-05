@@ -40,7 +40,7 @@ if [[ $1 == wlan ]]; then
 		' )
 	echo '{
   "scan"     : [ '${scan:1}' ]
-, "current"  : "'$( iwgetid -r )'"
+, "current"  : "'$( routerSSID )'"
 , "profiles" : '$( line2array "$( ls -p /etc/netctl | grep -v /$ )" )'
 }'
 	exit

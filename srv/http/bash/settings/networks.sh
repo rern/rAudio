@@ -5,13 +5,13 @@
 args2var "$1"
 
 netctlSwitch() {
-	currentssid=$( iwgetid -r )
+	currentssid=$( routerSSID )
 	wlandev=$( netDevice w )
 	ip link set $wlandev down
 	[[ $currentssid ]] && netctl switch-to "$ESSID" || netctl start "$ESSID"
 	for i in {0..20}; do
 		sleep 1
-		[[ $( iwgetid -r ) == $ESSID ]] && CONNECTED=1 && break
+		[[ $( routerSSID ) == $ESSID ]] && CONNECTED=1 && break
 	done
 	if [[ $CONNECTED ]]; then
 		netctl enable "$ESSID" &> /dev/null
@@ -50,7 +50,7 @@ connect )
 		systemctl stop iwd
 		rm -f $dirsystem/{ap,ap.conf}
 	else
-		currentssid=$( iwgetid -r )
+		currentssid=$( routerSSID )
 		[[ $currentssid == $ESSID ]] && backup=$( < "/etc/netctl/$currentssid" )
 	fi
 	data='Interface='$( netDevice w )'
