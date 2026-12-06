@@ -7,11 +7,14 @@
 killProcess statuspush
 echo $$ > $dirshm/pidstatuspush
 
+[[ -e $dirsystem/lcdchar ]] && LCDCHAR=1
 if [[ $1 ]]; then # from status-radio.sh, status-dab.sh, spotifyd.sh
 	status=$1
+	[[ $LCDCHAR ]] && status=$( jq ".volume = $( volume.value )" <<< $status )
 else
-	status=$( $dirbash/status -s | jq '{Album,Artist,coverart,elapsed,file,play,pllength,
-										state,station,Time,timestamp,Title,webradio}' )
+	keys=Album,Artist,coverart,elapsed,file,play,pllength,state,station,Time,timestamp,Title,webradio
+	[[ $LCDCHAR ]] && keys+=,volume
+	status=$( $dirbash/status -s | jq "{ $keys }" )
 fi
 readarray -t lines < <( jq -r .Artist,.Title,.Album,.coverart,.state,.webradio <<< ${status//\`/\'} )
 Artist=${lines[0]}
@@ -51,7 +54,7 @@ fi
 [[ -e $dirshm/power ]] && exit
 # ------------------------------------------------------------------------------
 [[ -e $dirsystem/mpdoled ]] && systemctl $start_stop mpd_oled
-if [[ -e $dirsystem/lcdchar ]]; then
+if [[ $LCDCHAR ]]; then
 	if [[ $MPD && $( jq .pllength <<< $status ) == 0 ]]; then
 		$dirbash/lcdchar.py logo
 	else

@@ -635,6 +635,7 @@ volume() {
 		done
 	fi
 	[[ $FN_VOLUME == volumeMpd ]] && alsactl store
+	[[ -e $dirsystem/lcdchar ]] && echo -n $TARGET > $dirshm/volume
 }
 volumeBlueAlsa() {
 	amixer -MqD bluealsa:$2 sset A2DP $1%
