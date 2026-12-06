@@ -177,7 +177,7 @@ $description
 reboot )
 	if [[ -e $dirshm/reboot ]]; then
 		list=$( < $dirshm/reboot )
-		rm -f $dirshm/reboot
+#		rm -f $dirshm/reboot
 		echo { ${list:1} }
 	else
 		echo false
