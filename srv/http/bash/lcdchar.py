@@ -137,38 +137,6 @@ def second2hms( sec ):
     return f"{s}"
 def volumeString( v ):
     return ( '   ' + v )[ len( v ): ]
-async def volumeLoop():
-    global COLS, LCD, ROWS
-    file_volume = '/srv/http/data/shm/volume'
-    while True:
-        if os.path.exists( file_volume ):
-            with open( file_volume ) as f:
-                LCD.cursor_pos = ( ROWS - 1, COLS - 3 )
-                LCD.write_string( volumeString( f.read() ) )
-            os.remove( file_volume )
-        await asyncio.sleep( 1 )
-async def elapsedLoop():
-    global COLS, LCD, ROWS, elapsed, play, time_hms, timestamp
-    if not play: return
-    
-    row            = ROWS - 1
-    width          = COLS - 5
-    LCD.cursor_pos = ( row, 0 )
-    LCD.write_string( ICON[ 'play' ] )
-    elapsed       += round( ( time.time() * 1000 - timestamp ) / 1000 )
-    time_mon       = time.monotonic()
-
-    while True:
-        time_mon      += 1.0
-        
-        LCD.cursor_pos = ( row, 2 )
-        elapsed_hms    = second2hms( elapsed ) + time_hms
-        LCD.write_string( elapsed_hms.ljust( width ) )
-        elapsed       += 1
-        
-        sleep_time     = time_mon - time.monotonic() # keep 1s - no drift by running codes
-        if sleep_time > 0: await asyncio.sleep( sleep_time )
-
 with open( '/srv/http/data/shm/status.json' ) as f: STATUS = json.load( f )
 
 if 'station' not in STATUS: STATUS[ 'station' ] = ''
@@ -220,6 +188,31 @@ progress = ( progress + ' ' * COLS )[ :COLS - 5 ] + volumeString( str( volume ) 
 LCD.write_string( lines + RN + ICON[ state ] + progress )
 if BACKLIGHT and not play: backlightOff()
 
+async def volumeLoop():
+    file_volume = '/srv/http/data/shm/volume'
+    while True:
+        if os.path.exists( file_volume ):
+            with open( file_volume ) as f:
+                LCD.cursor_pos = ( ROWS - 1, COLS - 3 )
+                LCD.write_string( volumeString( f.read() ) )
+            os.remove( file_volume )
+        await asyncio.sleep( 1 )
+async def elapsedLoop():
+    if not play: return
+    
+    row            = ROWS - 1
+    width          = COLS - 5
+    LCD.cursor_pos = ( row, 0 )
+    LCD.write_string( ICON[ 'play' ] )
+    sec            = elapsed + round( ( time.time() * 1000 - timestamp ) / 1000 )
+    time_mon       = time.monotonic()
+    while True:
+        time_mon      += 1.0
+        LCD.cursor_pos = ( row, 2 )
+        LCD.write_string( ( second2hms( sec ) + time_hms ).ljust( width ) )
+        sec           += 1
+        sleep_time     = time_mon - time.monotonic() # keep 1s - no drift by running codes
+        if sleep_time > 0: await asyncio.sleep( sleep_time )
 async def main():
     await asyncio.gather( volumeLoop(), elapsedLoop() )
 
