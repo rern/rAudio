@@ -611,15 +611,11 @@ volume() {
 	[[ $TYPE == dragpress ]] && DRAG_PRESS=1
 	if [[ ! $DRAG_PRESS ]]; then
 		if [[ $TYPE == mute && $TARGET == 0 ]]; then
-			val=$CURRENT
-			type=mute
+			volume.push $CURRENT mute
 			echo $CURRENT > $file_volumemute
 		else
-			val=$TARGET
-			type=unmute
-			volume.push $val
+			volume.push $TARGET unmute
 		fi
-		volume.push $val $type
 	fi
 	diff=$(( TARGET - CURRENT ))
 	diff=${diff#-}
@@ -742,6 +738,7 @@ volume.push() {
 	[[ $2 ]] && type='"type": "'$2'", '
 	data='{ "channel": "volume", "data": { '$type'"val": '$1' } }'
 	$dirbash/status -P "$data"
+	[[ -e $dirsystem/lcdchar ]] && echo -n $1 > $dirshm/volume
 	[[ $2 == mute ]] && return
 	
 	(( $1 > 0 )) && [[ -e $file_volumemute ]] && rm -f $file_volumemute
@@ -760,7 +757,6 @@ volume.value() {
 	val=$( ${FN_VOLUME/volume/&.} )
 	if [[ $1 ]]; then
 		volume.push $val $1
-		[[ -e $dirsystem/lcdchar ]] && echo -n $val > $dirshm/volume
 	else
 		echo $val
 	fi
