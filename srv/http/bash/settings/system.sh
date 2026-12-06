@@ -141,10 +141,13 @@ dtparam=audio=on"
 	fi
 	;;
 lcdchar )
-	enableFlagSet
+	if [[ $ON ]]; then
+		serviceRestartEnable
+	else
+		systemctl disable --now lcdchar
+	fi
 	I2CSET=1
 	configTxt
-	systemctl stop lcdchar
 	;;
 mirror )
 	[[ $MIRROR ]] && MIRROR+=.

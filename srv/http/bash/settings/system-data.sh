@@ -102,10 +102,10 @@ if [[ -e $dirsystem/audio-aplayname && -e $dirsystem/audio-output ]]; then
 	i2smodule=$( grep -q "$audiooutput.*$audioaplayname" /srv/http/assets/data/system-i2s.json && echo true )
 fi
 ##########
-data+=$( dataActive bluetooth nfs-server rotaryencoder smb )
+data+=$( dataActive bluetooth lcdchar nfs-server rotaryencoder smb )
 ##########
 data+=$( dataEnabled \
-			$dirsystem ap lcdchar mpdoled powerbutton relays soundprofile vuled \
+			$dirsystem ap mpdoled powerbutton relays soundprofile vuled \
 			$dirshm relayson )
 if pgrep mkfs &> /dev/null; then
 	storage=$( getContent $dirshm/system-storage )

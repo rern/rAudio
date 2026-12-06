@@ -631,7 +631,7 @@ volume() {
 		done
 	fi
 	[[ $FN_VOLUME == volumeMpd ]] && alsactl store
-	[[ -e $dirsystem/lcdchar ]] && echo -n $TARGET > $dirshm/volume
+	[[ -e $dirsystem/lcdchar ]] && echo $TARGET > $dirshm/volume
 }
 volumeBlueAlsa() {
 	amixer -MqD bluealsa:$2 sset A2DP $1%
@@ -738,7 +738,7 @@ volume.push() {
 	[[ $2 ]] && type='"type": "'$2'", '
 	data='{ "channel": "volume", "data": { '$type'"val": '$1' } }'
 	$dirbash/status -P "$data"
-	[[ -e $dirsystem/lcdchar ]] && echo -n $1 > $dirshm/volume
+	[[ -e $dirsystem/lcdchar ]] && echo $1 > $dirshm/volume
 	[[ $2 == mute ]] && return
 	
 	(( $1 > 0 )) && [[ -e $file_volumemute ]] && rm -f $file_volumemute

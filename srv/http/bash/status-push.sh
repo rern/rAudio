@@ -54,21 +54,7 @@ fi
 [[ -e $dirshm/power ]] && exit
 # ------------------------------------------------------------------------------
 [[ -e $dirsystem/mpdoled ]] && systemctl $start_stop mpd_oled
-if [[ $LCDCHAR ]]; then
-	if [[ $MPD && $( jq .pllength <<< $status ) == 0 ]]; then
-		$dirbash/lcdchar.py logo
-	else
-		if [[ $player != airplay ]]; then
-			[[ $NEW_STATUS ]] && systemctl restart lcdchar
-		else
-			if [[ ! -e $dirshm/lcdchar ]]; then
-				touch $dirshm/lcdchar
-				systemctl restart lcdchar
-				( sleep 2 && rm -f $dirshm/lcdchar ) & # debounce multiple events
-			fi
-		fi
-	fi
-fi
+[[ $LCDCHAR && ! -e $dirshm/change ]] && touch $dirshm/change
 if [[ -e $dirsystem/stoptimer ]]; then
 	if [[ $PLAY ]]; then
 		[[ ! -e $dirshm/pidstoptimer ]] && $dirbash/stoptimer.sh &> /dev/null &

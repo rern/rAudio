@@ -5,6 +5,23 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261128
+file=/etc/systemd/system/lcdchar.service
+if ! grep -q ^After $file; then
+	cat << EOF > $file
+[Unit]
+Description=Character LCD
+After=mpd.service
+
+[Service]
+ExecStart=/srv/http/bash/lcdchar.py
+
+[Install]
+WantedBy=getty.target
+EOF
+	restart+=lcdchar$'\n'
+	systemctl is-active lcdchar && systemctl enable lcdchar
+fi
+
 restart+=rotaryencoder$'\n'
 
 # 20261101
