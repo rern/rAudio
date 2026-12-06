@@ -200,16 +200,12 @@ async def volumeLoop():
 async def elapsedLoop():
     if not play: return
     
-    row            = ROWS - 1
-    width          = COLS - 5
-    LCD.cursor_pos = ( row, 0 )
-    LCD.write_string( ICON[ 'play' ] )
-    sec            = elapsed + round( ( time.time() * 1000 - timestamp ) / 1000 )
-    time_mon       = time.monotonic()
+    sec      = elapsed + round( ( time.time() * 1000 - timestamp ) / 1000 )
+    time_mon = time.monotonic()
     while True:
         time_mon      += 1.0
-        LCD.cursor_pos = ( row, 2 )
-        LCD.write_string( ( second2hms( sec ) + time_hms ).ljust( width ) )
+        LCD.cursor_pos = ( ROWS - 1, 2 )
+        LCD.write_string( second2hms( sec ) + time_hms )
         sec           += 1
         sleep_time     = time_mon - time.monotonic() # keep 1s - no drift by running codes
         if sleep_time > 0: await asyncio.sleep( sleep_time )
