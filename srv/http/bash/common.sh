@@ -760,6 +760,7 @@ volume.value() {
 	val=$( ${FN_VOLUME/volume/&.} )
 	if [[ $1 ]]; then
 		volume.push $val $1
+		[[ -e $dirsystem/lcdchar ]] && echo -n $val > $dirshm/volume
 	else
 		echo $val
 	fi
