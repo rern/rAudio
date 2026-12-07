@@ -23,8 +23,8 @@ audio )
 $( aplay -l 2> /dev/null | grep bcm2835 || echo '(No audio devices)' )"
 	;;
 bluealsa )
-	dbuspath=$( bluealsa-cli list-pcms | grep /sink$ )
-	statusCmd "bluealsa-cli info $dbuspath"
+	dbuspath=$( bluealsactl list-pcms | grep /sink$ )
+	statusCmd "bluealsactl info $dbuspath"
 	;;
 bluetooth )
 	statusCmd 'rfkill list bluetooth'
@@ -49,9 +49,9 @@ $( timeout 0.1 $cmd 2>&1 | sed -n '1,/^TICK/ p' )"
 	fi
 	;;
 infobluetooth )
-	dbuspath=$( bluealsa-cli list-pcms | grep ${2//:/_} )
+	dbuspath=$( bluealsactl list-pcms | grep ${2//:/_} )
 	if [[ $dbuspath ]]; then
-		statusCmd "bluealsa-cli info $dbuspath"
+		statusCmd "bluealsactl info $dbuspath"
 		echo
 	fi
 	statusCmd "bluetoothctl info $2"

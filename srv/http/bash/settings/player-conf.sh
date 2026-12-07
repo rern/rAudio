@@ -70,9 +70,9 @@ if [[ $BT_SINK && ! $CAMILLADSP ]]; then
 	hw=bluealsa
 #	hwspotifyd=$( bluealsa-aplay -L | head -n 1 ) # bluealsa:SRV=org.bluealsa,DEV=xx:xx:xx:xx:xx:xx,PROFILE=a2dp
 	ln -s $dirmpdconf/{conf/,}bluetooth.conf
-	pcm=$( bluealsa-cli list-pcms | grep /sink$ )
+	pcm=$( bluealsactl list-pcms | grep /sink$ )
 	if [[ $pcm ]]; then
-		info=$( bluealsa-cli info $pcm | grep -E '^(Channels|Format|Sampling)' )
+		info=$( bluealsactl info $pcm | grep -E '^(Channels|Format|Sampling)' )
 		if [[ $info ]]; then
 			read ch fm sr < <( sort <<< $info | cut -d' ' -f2 | tr '\n' ' ' )
 			format=$sr:${fm:1:2}:$ch
@@ -108,7 +108,7 @@ elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
 #--------------->
 	elif [[ ! -e $dirsystem/snapclientserver ]]; then # not client + server on same device
 		hw=hw:$card
-		[[ $mixertype == software && ( $CAMILLADSP || $( bluealsa-cli list-pcms ) ) ]] && mixertype=hardware
+		[[ $mixertype == software && ( $CAMILLADSP || $( bluealsactl list-pcms ) ) ]] && mixertype=hardware
 #---------------< normal
 		AUDIOOUTPUT='
 	name           "'$name'"

@@ -4,7 +4,12 @@ alias=r1
 
 . /srv/http/bash/settings/addons.sh
 
-# 20261128
+# 20261212
+if [[ ! -e /bin/bluealsad ]]; then
+	packages+=' bluealsa'
+	restart+=bluealsa$'\n'
+	rm -rf /etc/systemd/system/bluealsa.service.d
+fi
 if [[ $(  mpd_oled -v ) != 'mpd_oled 0.05' ]]; then
 	packages+=' mpd_oled'
 	restart+=mpd_oled$'\n'

@@ -9,7 +9,7 @@
 [[ -e $dirshm/source ]] && SOURCE=1 && icon=btsender
 
 if [[ ( $SINK && ! -e $dirsystem/devicewithbt ) || $SOURCE ]]; then
-	dbus_path=$( bluealsa-cli list-pcms | grep a2dpsrc )
+	dbus_path=$( bluealsactl list-pcms | grep a2dpsrc )
 	[[ ! $dbus_path ]] && echo 'BlueALSA mixer not found.' && exit 1
 #-------------------------------------------------------------------------------
 	[[ $SINK ]] && mac=$( < $dirshm/sink ) || mac=$( < $dirshm/source )
