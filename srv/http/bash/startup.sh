@@ -54,7 +54,7 @@ if [[ -L /var/lib/alsa ]]; then # hard power off
 fi
 mv /var/lib/alsa $dirshm # move to ram
 ln -s $dirshm/alsa /var/lib
-logoLcdOled
+logoOled
 if [[ -e $dirsystem/bluetooth ]]; then
 	modprobe hci_uart
 	systemctl start bluetooth

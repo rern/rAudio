@@ -303,8 +303,7 @@ libraryRandom() {
 lineCount() {
 	[[ -e $1 ]] && awk NF "$1" | wc -l || echo 0
 }
-logoLcdOled() {
-	[[ -e $dirsystem/lcdchar ]] && echo logo > /tmp/lcdchar.fifo
+logoOled() {
 	if [[ -e $dirsystem/mpdoled ]]; then
 		. <( cat /etc/default/mpd_oled )
 		timeout 1 mpd_oled $OPTS -x # timeout - if unresponsive

@@ -16,10 +16,13 @@ After=mpd.service
 ExecStart=/srv/http/bash/lcdchar.py
 
 [Install]
-WantedBy=getty.target
+WantedBy=multi-user.target
 EOF
 	restart+=lcdchar$'\n'
-	systemctl is-active lcdchar && systemctl enable lcdchar
+	if systemctl -q is-active lcdchar; then
+		systemctl daemon-reload
+		systemctl enable lcdchar
+	fi
 fi
 
 restart+=rotaryencoder$'\n'

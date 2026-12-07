@@ -1,14 +1,15 @@
 #!/bin/python
 
-# rAudio character LCD - lcdchar.service
-
-# Trigger changes via FIFO: /tmp/lcdchar.fifo
+# rAudio character LCD
+#   lcdchar.py                  playback status daemon (runs until stopped)
+#
+# Trigger changes via FIFO (/srv/http/data/shm/lcdchar.fifo):
 #   echo status > FIFO          reload status.json
 #   echo volume N > FIFO        update volume (0-100)
 #   echo off > FIFO             backlight off
 #   echo logo > FIFO            show rAudio logo
 #   echo clear > FIFO           clear display
-#   echo "some text" > FIFO     show text
+#   echo "some text" > FIFO     clear display and show text on the last row
 
 import asyncio
 import contextlib
@@ -133,7 +134,7 @@ RA     = '\x03\x04'
 DOTS   = '\x05  \x05  \x05'
 RN     = '\r\n'
 SPACES = ' ' * ( ( COLS - 6 ) // 2 + 1 )
-LOGO   = ( ' '+ RN if ROWS > 2 else '' ) + SPACES + RA + RN + SPACES + 'rAudio'
+LOGO   = ( ' \r\n' if ROWS > 2 else '' ) + SPACES + RA + RN + SPACES + 'rAudio'
 LOGO_LINES  = ( [ '' ] if ROWS > 2 else [] ) + [ SPACES + RA, SPACES + 'rAudio' ]
 LOGO_LINES += [ '' ] * ( ROWS - len( LOGO_LINES ) ) # same layout as LOGO, one string per row
 
@@ -235,6 +236,9 @@ def draw( st ):
     LCD.cursor_pos = ( ROWS - 1, 0 )
     LCD.write_string( ICON.get( st.state, ICON[ 'stop' ] ) + st.progress.ljust( width )[ :width ] + st.volume.ljust( 3 ) )
 
+def drawLogo():
+    LCD.write_string( LOGO )
+
 async def loadStatus():
     for _ in range( 3 ):
         try:
@@ -298,10 +302,18 @@ async def main():
     loop.add_reader( fd, onReadable )
     clock = None
     try:
-        st    = await loadStatus() or emptyState()
-        draw( st )
-        clock = asyncio.create_task( elapsedLoop( st ) )
-        idle  = idleSince( st )
+        st = await loadStatus() or emptyState()
+        LCD.backlight_enabled = True
+
+        if st.play:
+            draw( st )
+            clock = asyncio.create_task( elapsedLoop( st ) )
+        else:
+            LCD.clear()
+            drawLogo()
+            st.logo = True
+        idle = idleSince( st )
+
         while True:
             timeout = None if idle is None else max( 0, idle + BACKLIGHT_OFF_DELAY - time.monotonic() )
             try:
@@ -341,8 +353,9 @@ async def main():
                 LCD.backlight_enabled = True
                 LCD.clear()
                 if action == 'logo':
-                    LCD.write_string( LOGO )
+                    drawLogo()
                 elif action == 'text':
+                    LCD.cursor_pos = ( ROWS - 1, 0 )
                     LCD.write_string( clip( text ) )
                 idle = idleSince( st )
                 continue
@@ -366,6 +379,12 @@ async def main():
         loop.remove_reader( fd )
         os.close( fd )
         with contextlib.suppress( OSError ): os.remove( FIFO )
+        try:
+            LCD.backlight_enabled = True
+            LCD.clear()
+            drawLogo()
+        except Exception:
+            pass
         LCD.close()
 
 with contextlib.suppress( asyncio.CancelledError ):
