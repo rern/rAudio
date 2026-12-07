@@ -141,6 +141,7 @@ dtparam=audio=on"
 	fi
 	;;
 lcdchar )
+	enableFlagSet
 	if [[ $ON ]]; then
 		serviceRestartEnable
 	else

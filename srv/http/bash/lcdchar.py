@@ -4,6 +4,10 @@
 #   lcdchar.py                  playback status (runs until stopped)
 #   lcdchar.py off|logo|clear   one-shot commands
 #   lcdchar.py "some text"      one-shot: text on the last row
+#
+# Trigger changes:
+#   echo status > FIFO
+#   echo volume N > FIFO
 
 import json
 import sys
@@ -11,8 +15,7 @@ import sys
 FILE_CONF   = '/srv/http/data/system/lcdchar.json'
 DIR_SHM     = '/srv/http/data/shm/'
 FILE_STATUS = DIR_SHM +'status.json'
-FILE_CHANGE = DIR_SHM +'change'   # flag: playback status changed
-FILE_VOLUME = DIR_SHM +'volume'   # flag: contains the new volume
+FIFO        = DIR_SHM +'lcdchar.fifo' # commands: "status" | "volume 55"
 BACKLIGHT_OFF_DELAY = 60          # seconds not playing before backlight off
 
 with open( FILE_CONF ) as f: CONF = json.load( f )
@@ -150,6 +153,7 @@ import asyncio
 import contextlib
 import os
 import signal
+import stat
 import time
 import unicodedata
 from pathlib import Path
@@ -187,16 +191,16 @@ def emptyState():
 def readStatus():
     with open( FILE_STATUS ) as f: s = json.load( f )
     g       = s.get
-    if num( g( 'pllength' ) ) == 0: # empty playlist: logo
+    if g( 'pllength' ) is not None and num( g( 'pllength' ) ) == 0: # empty playlist: logo
         return SimpleNamespace( play=False, state='stop', lines=LOGO_LINES, progress='', total=''
                               , elapsed=0, timestamp=0, volume=volumeString( g( 'volume' ) ), logo=True )
-    Album   = g( 'Album' )   or ''
-    Artist  = g( 'Artist' )  or ''
+    state   = g( 'state' ) or 'stop'
+    play    = flag( s[ 'play' ] ) if 'play' in s else state == 'play'
     file    = g( 'file' )    or ''
-    play    = g( 'play' )
-    Title   = g( 'Title' )   or ''
-    state   = g( 'state' )
     station = g( 'station' ) or ''
+    Artist  = g( 'Artist' )  or ''
+    Title   = g( 'Title' )   or ''
+    Album   = g( 'Album' )   or ''
     # fill empty fields - from the full file path, before anything is cut to COLS
     if flag( g( 'webradio' ) ):
         if station:
@@ -225,15 +229,15 @@ def readStatus():
         total    = slash + total
         progress = ( second2hms( elapsed ) if elapsed else '' ) + total
     return SimpleNamespace(
-          elapsed   = elapsed
-        , lines     = lines
-        , logo      = False
-        , play      = play
-        , progress  = progress
+          play      = play
         , state     = state
-        , timestamp = num( g( 'timestamp' ) )
-        , total     = total
+        , lines     = lines
+        , progress  = progress
+        , total     = total               # shown after the running clock
+        , elapsed   = elapsed
+        , timestamp = num( g( 'timestamp' ) )   # ms epoch when elapsed was taken
         , volume    = volumeString( g( 'volume' ) )
+        , logo      = False
     )
 def draw( st ):
     for row, text in enumerate( st.lines ):
@@ -253,17 +257,14 @@ async def loadStatus():
             await asyncio.sleep( 0.3 )
     return None
 
-def takeFile( path, need_content=False ):
-    # read and delete a flag file - None if there is none
-    try:
-        with open( path ) as f: text = f.read().strip()
-    except FileNotFoundError:
-        return None
-
-    if need_content and not text: return None # writer not finished: look again next time
-
-    with contextlib.suppress( FileNotFoundError ): os.remove( path )
-    return text
+def openFifo():
+    if os.path.exists( FIFO ) and not stat.S_ISFIFO( os.stat( FIFO ).st_mode ):
+        os.remove( FIFO )                   # a plain file: a writer ran while the service was down
+    if not os.path.exists( FIFO ):
+        os.makedirs( os.path.dirname( FIFO ), exist_ok=True )
+        os.mkfifo( FIFO )
+    os.chmod( FIFO, 0o666 )                 # umask would hide this; writers may run as another user
+    return os.open( FIFO, os.O_RDWR | os.O_NONBLOCK ) # O_RDWR: no end-of-file when a writer closes
 
 def idleSince( st ):
     return time.monotonic() if BACKLIGHT and not st.play else None
@@ -288,34 +289,60 @@ async def main():
     for sig in ( signal.SIGTERM, signal.SIGINT ):    # stop cleanly: LCD closed
         loop.add_signal_handler( sig, asyncio.current_task().cancel )
 
-    st    = await loadStatus() or emptyState()
-    draw( st )
-    clock = asyncio.create_task( elapsedLoop( st ) )
-    idle  = idleSince( st )
+    fd    = openFifo()
+    queue = asyncio.Queue()
+    buf   = b''
+    def onReadable(): # called by the event loop as soon as a writer sends something
+        nonlocal buf
+        try:    buf += os.read( fd, 4096 )
+        except BlockingIOError: return
+
+        *lines, buf = buf.split( b'\n' )
+        buf         = buf[ -4096: ]                  # no newline for a long time: junk
+        for line in lines: queue.put_nowait( line.decode( errors='replace' ).strip() )
+    loop.add_reader( fd, onReadable )
+
+    clock = None
     try:
+        st    = await loadStatus() or emptyState()
+        draw( st )
+        clock = asyncio.create_task( elapsedLoop( st ) )
+        idle  = idleSince( st )
         while True:
-            if takeFile( FILE_CHANGE ) is not None:
-                clock.cancel()
-                await asyncio.gather( clock, return_exceptions=True ) # wait until it has really stopped
-                st    = await loadStatus() or st
-                draw( st )
-                clock = asyncio.create_task( elapsedLoop( st ) )
-                idle  = idleSince( st )
-
-            volume = takeFile( FILE_VOLUME, need_content=True )
-            if volume:
-                st.volume = volumeString( volume )
-                if not st.logo:
-                    LCD.cursor_pos = ( ROWS - 1, COLS - 3 )
-                    LCD.write_string( st.volume )
-
-            if idle is not None and time.monotonic() - idle >= BACKLIGHT_OFF_DELAY:
+            # nothing to poll: sleep until a command arrives - or until the backlight is due off
+            timeout = None if idle is None else max( 0, idle + BACKLIGHT_OFF_DELAY - time.monotonic() )
+            try:
+                cmds = [ await asyncio.wait_for( queue.get(), timeout ) ]
+            except asyncio.TimeoutError:
                 LCD.backlight_enabled = False
                 return
 
-            await asyncio.sleep( 1 )
+            while not queue.empty(): cmds.append( queue.get_nowait() ) # a burst: handle at once
+            reload, volume = False, None
+            for cmd in cmds:                         # in order: a volume after a status wins
+                name, _, arg = cmd.partition( ' ' )
+                if name == 'status':
+                    reload, volume = True, None
+                elif name == 'volume' and arg.strip():
+                    volume = arg.strip()
+
+            if reload:
+                clock.cancel()
+                await asyncio.gather( clock, return_exceptions=True ) # wait until it has really stopped
+                st = await loadStatus() or st
+            if volume: st.volume = volumeString( volume )
+            if reload:
+                draw( st )
+                clock = asyncio.create_task( elapsedLoop( st ) )
+                idle  = idleSince( st )
+            elif volume and not st.logo:
+                LCD.cursor_pos = ( ROWS - 1, COLS - 3 )
+                LCD.write_string( st.volume )
     finally:
-        clock.cancel()
+        if clock: clock.cancel()
+        loop.remove_reader( fd )
+        os.close( fd )
+        with contextlib.suppress( OSError ): os.remove( FIFO )
         LCD.close()
 
 with contextlib.suppress( asyncio.CancelledError ):
