@@ -54,7 +54,7 @@ fi
 [[ -e $dirshm/power ]] && exit
 # ------------------------------------------------------------------------------
 [[ -e $dirsystem/mpdoled ]] && systemctl $start_stop mpd_oled
-[[ $LCDCHAR ]] && echo status > $dirshm/lcdchar.fifo
+[[ $LCDCHAR ]] && echo status > /tmp/lcdchar.fifo
 if [[ -e $dirsystem/stoptimer ]]; then
 	if [[ $PLAY ]]; then
 		[[ ! -e $dirshm/pidstoptimer ]] && $dirbash/stoptimer.sh &> /dev/null &

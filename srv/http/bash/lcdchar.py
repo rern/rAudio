@@ -1,32 +1,39 @@
 #!/bin/python
 
-# rAudio character LCD
-#   lcdchar.py                  playback status (runs until stopped)
-#   lcdchar.py off|logo|clear   one-shot commands
-#   lcdchar.py "some text"      one-shot: text on the last row
-#
-# Trigger changes:
-#   echo status > FIFO
-#   echo volume N > FIFO
+# rAudio character LCD - lcdchar.service
 
+# Trigger changes via FIFO: /tmp/lcdchar.fifo
+#   echo status > FIFO          reload status.json
+#   echo volume N > FIFO        update volume (0-100)
+#   echo off > FIFO             backlight off
+#   echo logo > FIFO            show rAudio logo
+#   echo clear > FIFO           clear display
+#   echo "some text" > FIFO     show text
+
+import asyncio
+import contextlib
 import json
-import sys
+import os
+import signal
+import stat
+import time
+import unicodedata
+from pathlib import Path
+from types import SimpleNamespace
 
 FILE_CONF   = '/srv/http/data/system/lcdchar.json'
-DIR_SHM     = '/srv/http/data/shm/'
-FILE_STATUS = DIR_SHM +'status.json'
-FIFO        = DIR_SHM +'lcdchar.fifo' # commands: "status" | "volume 55"
+FILE_STATUS = '/srv/http/data/shm/status.json'
+FIFO        = '/tmp/lcdchar.fifo'
 BACKLIGHT_OFF_DELAY = 60          # seconds not playing before backlight off
 
 with open( FILE_CONF ) as f: CONF = json.load( f )
+
 INF       = CONF[ 'INF' ]         # i2c | gpio
 COLS      = CONF[ 'COLS' ]
 CHARMAP   = CONF[ 'CHARMAP' ]
 BACKLIGHT = CONF.get( 'BACKLIGHT' )   # True: turn off backlight when not playing
 ROWS      = 2 if COLS < 20 else 4
 cmA00     = CHARMAP == 'A00'
-
-ONE_SHOT = len( sys.argv ) == 2   # off | logo | clear | text
 
 if INF == 'i2c':
     from RPLCD.i2c import CharLCD
@@ -46,15 +53,11 @@ class KeepContent( CharLCD ):
     keep = True
     def clear( self ):
         if not self.keep: return super().clear()
-
         self._cursor_pos = ( 0, 0 )
         self._content    = [ [ None ] * COLS for _ in range( ROWS ) ]
 
-if ONE_SHOT: # logo / text / clear need a clean display
-    LCD = CharLCD( cols=COLS, rows=ROWS, charmap=CHARMAP, **pins )
-else:
-    LCD = KeepContent( cols=COLS, rows=ROWS, charmap=CHARMAP, **pins )
-    LCD.keep = False
+LCD = KeepContent( cols=COLS, rows=ROWS, charmap=CHARMAP, **pins )
+LCD.keep = False
 
 # custom characters - not named play/pause/stop: those names are used for the playback state
 GLYPH_PAUSE = (
@@ -129,35 +132,12 @@ ICON   = {
 RA     = '\x03\x04'
 DOTS   = '\x05  \x05  \x05'
 RN     = '\r\n'
-
 SPACES = ' ' * ( ( COLS - 6 ) // 2 + 1 )
-LOGO   = ( RN if ROWS > 2 else '' ) + SPACES + RA + RN + SPACES +'rAudio'
-LOGO_LINES  = ( [ '' ] if ROWS > 2 else [] ) + [ SPACES + RA, SPACES +'rAudio' ]
+LOGO   = ( ' '+ RN if ROWS > 2 else '' ) + SPACES + RA + RN + SPACES + 'rAudio'
+LOGO_LINES  = ( [ '' ] if ROWS > 2 else [] ) + [ SPACES + RA, SPACES + 'rAudio' ]
 LOGO_LINES += [ '' ] * ( ROWS - len( LOGO_LINES ) ) # same layout as LOGO, one string per row
 
-if ONE_SHOT: # 1 argument
-    val = sys.argv[ 1 ]
-    if val == 'off':     # backlight off
-        LCD.backlight_enabled = False
-    elif val == 'logo':
-        LCD.write_string( LOGO )
-    elif val == 'clear':
-        LCD.clear()
-    else:                # string
-        LCD.cursor_pos = ( ROWS - 1, 0 )
-        LCD.write_string( val )
-    LCD.close()
-    sys.exit()
 # --------------------------------------------------------------------
-import asyncio
-import contextlib
-import os
-import signal
-import stat
-import time
-import unicodedata
-from pathlib import Path
-from types import SimpleNamespace
 
 def clip( text ):
     # text -> fits one row; A00 charmap has no accented letters: drop the accents
@@ -166,24 +146,28 @@ def clip( text ):
         text = ''.join( c for c in unicodedata.normalize( 'NFD', text )
                         if unicodedata.category( c ) != 'Mn' )
     return text[ :COLS ]
+
 def flag( v ):
     return str( v ).lower() in ( 'true', '1' )
+
 def num( v ):
     # seconds may arrive as 12.4 or "12.4" or null
     try:    return round( float( v ) )
     except ( TypeError, ValueError ): return 0
+
 def second2hms( sec ):
     h, r = divmod( int( sec ), 3600 )
     m, s = divmod( r, 60 )
     if h: return f"{h}:{m:02d}:{s:02d}"
-
     if m: return f"{m}:{s:02d}"
-
     return f"{s}"
+
 def volumeString( v ):
     # always 3 characters, right aligned - and never a newline from the file
     return '' if v in ( None, False ) else str( v ).strip().rjust( 3 )[ -3: ]
+
 # --------------------------------------------------------------------
+
 def emptyState():
     return SimpleNamespace( play=False, state='stop', lines=[ '' ] * ( ROWS - 1 )
                           , progress='', total='', elapsed=0, timestamp=0, volume='   ', logo=False )
@@ -194,6 +178,7 @@ def readStatus():
     if g( 'pllength' ) is not None and num( g( 'pllength' ) ) == 0: # empty playlist: logo
         return SimpleNamespace( play=False, state='stop', lines=LOGO_LINES, progress='', total=''
                               , elapsed=0, timestamp=0, volume=volumeString( g( 'volume' ) ), logo=True )
+
     state   = g( 'state' ) or 'stop'
     play    = flag( s[ 'play' ] ) if 'play' in s else state == 'play'
     file    = g( 'file' )    or ''
@@ -239,6 +224,7 @@ def readStatus():
         , volume    = volumeString( g( 'volume' ) )
         , logo      = False
     )
+
 def draw( st ):
     for row, text in enumerate( st.lines ):
         LCD.cursor_pos = ( row, 0 )
@@ -268,7 +254,9 @@ def openFifo():
 
 def idleSince( st ):
     return time.monotonic() if BACKLIGHT and not st.play else None
+
 # --------------------------------------------------------------------
+
 async def elapsedLoop( st ):
     if not st.play: return
 
@@ -284,14 +272,20 @@ async def elapsedLoop( st ):
         sleep_time     = time_mon - time.monotonic() # keep 1s - no drift by running codes
         if sleep_time > 0: await asyncio.sleep( sleep_time )
 
+async def stopClock( clock ):
+    if clock:
+        clock.cancel()
+        await asyncio.gather( clock, return_exceptions=True )
+    return None
+
 async def main():
     loop = asyncio.get_running_loop()
     for sig in ( signal.SIGTERM, signal.SIGINT ):    # stop cleanly: LCD closed
         loop.add_signal_handler( sig, asyncio.current_task().cancel )
-
     fd    = openFifo()
     queue = asyncio.Queue()
     buf   = b''
+
     def onReadable(): # called by the event loop as soon as a writer sends something
         nonlocal buf
         try:    buf += os.read( fd, 4096 )
@@ -300,8 +294,8 @@ async def main():
         *lines, buf = buf.split( b'\n' )
         buf         = buf[ -4096: ]                  # no newline for a long time: junk
         for line in lines: queue.put_nowait( line.decode( errors='replace' ).strip() )
-    loop.add_reader( fd, onReadable )
 
+    loop.add_reader( fd, onReadable )
     clock = None
     try:
         st    = await loadStatus() or emptyState()
@@ -309,33 +303,62 @@ async def main():
         clock = asyncio.create_task( elapsedLoop( st ) )
         idle  = idleSince( st )
         while True:
-            # nothing to poll: sleep until a command arrives - or until the backlight is due off
             timeout = None if idle is None else max( 0, idle + BACKLIGHT_OFF_DELAY - time.monotonic() )
             try:
                 cmds = [ await asyncio.wait_for( queue.get(), timeout ) ]
             except asyncio.TimeoutError:
                 LCD.backlight_enabled = False
-                return
+                idle = None                          # backlight is off; wait indefinitely for next FIFO cmd
+                continue
 
             while not queue.empty(): cmds.append( queue.get_nowait() ) # a burst: handle at once
-            reload, volume = False, None
-            for cmd in cmds:                         # in order: a volume after a status wins
+            action, text, volume = None, None, None
+            for cmd in cmds:                         # in order: latest command wins
+                if not cmd: continue
                 name, _, arg = cmd.partition( ' ' )
+                arg = arg.strip()
                 if name == 'status':
-                    reload, volume = True, None
-                elif name == 'volume' and arg.strip():
-                    volume = arg.strip()
+                    action, text, volume = 'status', None, None
+                elif name == 'volume' and arg:
+                    volume = arg
+                elif cmd in ( 'off', 'logo', 'clear' ):
+                    action, text, volume = cmd, None, None
+                elif name == 'text':
+                    action, text, volume = 'text', arg, None
+                else:
+                    action, text, volume = 'text', cmd, None
 
-            if reload:
-                clock.cancel()
-                await asyncio.gather( clock, return_exceptions=True ) # wait until it has really stopped
+            if action == 'off':
+                clock = await stopClock( clock )
+                LCD.backlight_enabled = False
+                idle = None
+                continue
+
+            if action in ( 'logo', 'clear', 'text' ):
+                clock = await stopClock( clock )
+                st.play = False
+                st.logo = True                       # suppress volume writes while static screen is shown
+                LCD.backlight_enabled = True
+                LCD.clear()
+                if action == 'logo':
+                    LCD.write_string( LOGO )
+                elif action == 'text':
+                    LCD.write_string( clip( text ) )
+                idle = idleSince( st )
+                continue
+
+            if action == 'status':
+                clock = await stopClock( clock )
                 st = await loadStatus() or st
-            if volume: st.volume = volumeString( volume )
-            if reload:
+            if volume:
+                st.volume = volumeString( volume )
+            if action == 'status':
+                LCD.backlight_enabled = True
                 draw( st )
                 clock = asyncio.create_task( elapsedLoop( st ) )
                 idle  = idleSince( st )
             elif volume and not st.logo:
+                LCD.backlight_enabled = True
                 LCD.cursor_pos = ( ROWS - 1, COLS - 3 )
                 LCD.write_string( st.volume )
     finally:
@@ -347,4 +370,3 @@ async def main():
 
 with contextlib.suppress( asyncio.CancelledError ):
     asyncio.run( main() )
-    

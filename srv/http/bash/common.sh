@@ -304,7 +304,7 @@ lineCount() {
 	[[ -e $1 ]] && awk NF "$1" | wc -l || echo 0
 }
 logoLcdOled() {
-	[[ -e $dirsystem/lcdchar ]] && $dirbash/lcdchar.py logo
+	[[ -e $dirsystem/lcdchar ]] && echo logo > /tmp/lcdchar.fifo
 	if [[ -e $dirsystem/mpdoled ]]; then
 		. <( cat /etc/default/mpd_oled )
 		timeout 1 mpd_oled $OPTS -x # timeout - if unresponsive
@@ -734,7 +734,7 @@ volume.push() {
 	[[ $2 ]] && type='"type": "'$2'", '
 	data='{ "channel": "volume", "data": { '$type'"val": '$1' } }'
 	$dirbash/status -P "$data"
-	[[ -e $dirsystem/lcdchar ]] && echo volume $1 > $dirshm/lcdchar.fifo
+	[[ -e $dirsystem/lcdchar ]] && echo volume $1 > /tmp/lcdchar.fifo
 	[[ $2 == mute ]] && return
 	
 	(( $1 > 0 )) && [[ -e $file_volumemute ]] && rm -f $file_volumemute
