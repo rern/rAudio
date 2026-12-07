@@ -303,12 +303,6 @@ libraryRandom() {
 lineCount() {
 	[[ -e $1 ]] && awk NF "$1" | wc -l || echo 0
 }
-logoOled() {
-	if [[ -e $dirsystem/mpdoled ]]; then
-		. <( cat /etc/default/mpd_oled )
-		timeout 1 mpd_oled $OPTS -x # timeout - if unresponsive
-	fi
-}
 mkdirRW() {
 	[[ -e $1 ]] && return
 	
@@ -541,7 +535,6 @@ radioStop() {
 	systemctl stop dab &> /dev/null
 	rm -f $dirshm/radio
 	pushStatus
-	[[ -e $dirsystem/mpdoled ]] && systemctl stop mpd_oled
 }
 scrobble() {
 	readarray -t data <<< $1

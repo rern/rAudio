@@ -200,9 +200,9 @@ mpdoled )
 		[[ ! $SPECTRUM ]] && opts+=" -X"
 		. /etc/default/mpd_oled
 		[[ $OPTS != $opts ]] && echo 'OPTS="'$opts'"' > /etc/default/mpd_oled
-		! statePlay && mpd_oled $opts -x # logo
+		serviceRestartEnable mpd_oled
 	else
-		mpd_oled $opts -z # clear
+		systemctl disable --now mpd_oled
 	fi
 	fifoToggle
 	I2CSET=1

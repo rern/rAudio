@@ -5,6 +5,11 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261128
+if [[ $(  mpd_oled -v ) != 'mpd_oled 0.05' ]]; then
+	packages+=' mpd_oled'
+	restart+=mpd_oled$'\n'
+fi
+
 file=/etc/systemd/system/lcdchar.service
 if ! grep -q ^After $file; then
 	cat << EOF > $file
@@ -121,15 +126,6 @@ $( sed "s|^|$dircamilladsp/configs/|; s| [^ ]| ---&|" <<< $devices )
 	for file in /etc/camilladsp/configs/camilladsp.yml $dircamilladsp/configs/camilladsp.yml; do
 		! grep -q 'volume_ramp_time: 0.0' $file && sed -i -E 's/(volume_ramp_time:).*/\1 0.0/' $file
 	done
-fi
-
-if [[ $( pacman -Q mpd_oled ) < 'mpd_oled 0.04-1' ]]; then
-	packages+=' mpd_oled'
-	file=/lib/systemd/system/mpd_oled.service
-	if grep -q ^ExecStop $file; then
-		sed -i '/^ExecStartPost\|^ExecStop/ d' $file
-		restart+=mpd_oled$'\n'
-	fi
 fi
 
 #-------------------------------------------------------------------------------

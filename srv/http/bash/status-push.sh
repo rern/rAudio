@@ -53,7 +53,6 @@ if [[ -e $dirsystem/vumeter ]]; then
 fi
 [[ -e $dirshm/power ]] && exit
 # ------------------------------------------------------------------------------
-[[ -e $dirsystem/mpdoled ]] && systemctl $start_stop mpd_oled
 [[ $LCDCHAR ]] && echo status > /tmp/lcdchar.fifo
 if [[ -e $dirsystem/stoptimer ]]; then
 	if [[ $PLAY ]]; then

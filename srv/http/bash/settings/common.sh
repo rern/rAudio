@@ -162,7 +162,6 @@ fifoToggle() { # MPD_OLED VU_LED VU_METER
 			systemctl restart mpd
 		fi
 		if statePlay; then
-			[[ $MPD_OLED ]] && systemctl restart mpd_oled
 			[[ $VU_LED || $VU_METER ]] && systemctl start cava
 		fi
 	else
@@ -171,8 +170,7 @@ fifoToggle() { # MPD_OLED VU_LED VU_METER
 #...............................................................................
 			rm $filefifo
 			systemctl restart mpd
-		fi
-		[[ ! $MPD_OLED ]] && systemctl stop mpd_oled
+		fi 
 		[[ ! $VU_LED && ! $VU_METER ]] && systemctl stop cava
 	fi
 }
@@ -288,6 +286,7 @@ routerSSID() {
 	iw dev $( netDevice w ) link | sed -n -E '/^\s+SSID: / {s/.*: (.*)/\1/; p}'
 }
 serviceRestartEnable() {
+	[[ $1 ]] && CMD=$1
 	systemctl restart $CMD
 	systemctl -q is-active $CMD && systemctl enable $CMD
 }

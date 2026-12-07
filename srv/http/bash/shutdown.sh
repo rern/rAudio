@@ -55,7 +55,6 @@ if [[ -d $dir ]]; then
 elif [[ -e $dirsystem/localbrowser ]]; then
 	xExportEnv off
 fi
-logoOled
 rm -rf /var/lib/alsa
 mv $dirshm/alsa /var/lib
 [[ -e /boot/shutdown.sh ]] && /boot/shutdown.sh
