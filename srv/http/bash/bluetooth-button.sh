@@ -17,7 +17,7 @@ evtest /dev/input/$event | while read line; do
 		*KEY_PLAYCD*1 )       playback play;;
 		*KEY_PAUSECD*1 )      playback pause;;
 		*KEY_STOPCD*1 )       playback stop;;
-		*KEY_NEXTSONG*1 )     nextPrevious;;
+		*KEY_NEXTSONG*1 )     nextPrevious next;;
 		*KEY_PREVIOUSSONG*1 ) nextPrevious previous;;
 	esac
 done
