@@ -5,14 +5,16 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261212
+restart+=' bluetooth-button rotaryencoder'
+
 if [[ ! -e /bin/bluealsad ]]; then
 	packages+=' bluealsa'
-	restart+=bluealsa$'\n'
+	restart+=' bluealsa'
 	rm -rf /etc/systemd/system/bluealsa.service.d
 fi
-if [[ $(  mpd_oled -v ) != 'mpd_oled 0.05' ]]; then
+if [[ $( mpd_oled -v ) != 'mpd_oled 0.05' ]]; then
 	packages+=' mpd_oled'
-	restart+=mpd_oled$'\n'
+	restart+=' mpd_oled'
 fi
 
 file=/etc/systemd/system/lcdchar.service
@@ -35,16 +37,13 @@ EOF
 	fi
 fi
 
-restart+=rotaryencoder$'\n'
-
 # 20261101
 if [[ ! -e $dirshm/alsa ]]; then
 	mv /var/lib/alsa $dirshm/alsa
 	ln -s $dirshm/alsa /var/lib
 fi
 
-! grep -q volume.value $dirbash/rotaryencoder.sh && restart+=rotaryencoder$'\n'
-! grep -q volume.value $dirbash/mpdidle.sh && restart+=mpd$'\n'
+! grep -q volume.value $dirbash/mpdidle.sh && restart+=' mpd'
 
 
 [[ ! -e $dirsystem/btdisable ]] && touch $dirsystem/bluetooth
@@ -53,12 +52,6 @@ file=/etc/systemd/system/bluetoothbutton.service
 if [[ -e $file ]]; then
 	sed -i 's/bluetoothbutton/bluetooth-button/' $file
 	mv $file ${file/bluetoothbutton/bluetooth-button}
-fi
-
-file=/etc/systemd/system/bluealsa.service.d/override.conf
-if ! grep -q volume $file; then
-	sed -i 's/source/source --a2dp-volume/' $file
-	restart+=bluetooth$'\n'
 fi
 
 file=/etc/systemd/system/bluealsa-dbus.service
@@ -81,7 +74,7 @@ sed -i 's/#*\(AlwaysPairable *=\).*/\1 true/' $file
 file=/etc/systemd/system/bluetooth.service.d/override.conf
 if grep -q bluealsa-aplay $file; then
 	sed -i 's/ bluealsa-aplay.*//' $file
-	restart+=bluetooth$'\n'
+	restart+=' bluetooth'
 fi
 
 if [[ -e /bin/camilladsp ]]; then
@@ -176,7 +169,7 @@ rm -f $dirshm/system
 
 if [[ $restart ]]; then
 	systemctl daemon-reload
-	systemctl try-restart $( sort -u <<< $restart )
+	systemctl try-restart $restart
 fi
 
 [[ -e /bin/vapoursynth ]] && pacman -Rdd --noconfirm vapoursynth # fix: armv7h terminal error on open

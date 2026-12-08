@@ -336,7 +336,7 @@ nextPrevious() { # rotaryencoder.sh, bluetooth-button.sh
 	
 	local length POS
 	read length POS state < <( mpc status '%length% %songpos% %state%' )
-	if [[ $1 == PREVIOUS ]]; then
+	if [[ $1 == previous ]]; then
 		(( $POS == 1 )) && POS=$length || (( POS-- ))
 	else
 		(( $POS == $length )) && POS=1 || (( POS++ ))
@@ -369,9 +369,6 @@ playback() {
 		playerStop
 		return
 # --------------------------------------------------------------------
-	fi
-	if [[ ! $ACTION ]]; then
-		statePlay && ACTION=pause || ACTION=play 
 	fi
 	radioStop
 	if [[ $ACTION == play ]]; then

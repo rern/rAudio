@@ -7,9 +7,9 @@ import time
 from gi.repository import GLib
 from subprocess import Popen
 
-file_dbus = '/srv/http/data/shm/source_dbus'
-file_player   = '/srv/http/data/shm/player'
-STARTED       = False
+file_dbus   = '/srv/http/data/shm/source_dbus'
+file_player = '/srv/http/data/shm/player'
+STARTED     = False
 
 def statusPush():
     Popen( [ '/srv/http/bash/status-push.sh' ] )
