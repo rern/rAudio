@@ -68,7 +68,7 @@ fi
 if [[ $BT_SINK && ! $CAMILLADSP ]]; then
 	[[ ! -e $dirsystem/devicewithbt ]] && BT_ONLY=1
 	hw=bluealsa
-#	hwspotifyd=$( bluealsa-aplay -L | head -n 1 ) # bluealsa:SRV=org.bluealsa,DEV=xx:xx:xx:xx:xx:xx,PROFILE=a2dp
+#	hwspotifyd=$( bluealsa-aplay -L | head -n 1 ) # bluealsa:DEV=00:11:67:B6:A9:C4,PROFILE=a2dp,SRV=org.bluealsa
 	ln -s $dirmpdconf/{conf/,}bluetooth.conf
 	pcm=$( bluealsactl list-pcms | grep /sink$ )
 	if [[ $pcm ]]; then
