@@ -371,7 +371,7 @@ playback() {
 # --------------------------------------------------------------------
 	fi
 	radioStop
-	[[ ! $ACTION ]] && ACTION=$1
+	[[ ! $ACTION ]] && ACTION=$1 # rotaryencoder.sh, bluetooth-button.sh
 	if [[ $ACTION == play ]]; then
 		mpc -q play $POS
 		if audioCDtrack; then
