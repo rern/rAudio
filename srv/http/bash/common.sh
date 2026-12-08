@@ -371,6 +371,7 @@ playback() {
 # --------------------------------------------------------------------
 	fi
 	radioStop
+	[[ ! $ACTION ]] && ACTION=$1
 	if [[ $ACTION == play ]]; then
 		mpc -q play $POS
 		if audioCDtrack; then

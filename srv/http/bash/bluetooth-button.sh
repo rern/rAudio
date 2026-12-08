@@ -14,9 +14,9 @@ event=$( sed -n -E "/$mac/I,/^H:/ {/^H:/ {s/.*(event[0-9]+).*/\1/; p; q}}" /proc
 # N    : 0 1
 evtest /dev/input/$event | while read line; do
 	case $line in
-		*KEY_PLAYCD*1 )       ACTION=play;  playback;;
-		*KEY_PAUSECD*1 )      ACTION=pause; playback;;
-		*KEY_STOPCD*1 )       ACTION=stop;  playback;;
+		*KEY_PLAYCD*1 )       playback play;;
+		*KEY_PAUSECD*1 )      playback pause;;
+		*KEY_STOPCD*1 )       playback stop;;
 		*KEY_NEXTSONG*1 )     nextPrevious;;
 		*KEY_PREVIOUSSONG*1 ) nextPrevious previous;;
 	esac

@@ -56,8 +56,7 @@ action() {
 	
 	rm -f $file_up $file_dn
 	if [[ $1 == play ]]; then
-		statePlay && ACTION=pause || ACTION=play
-		playback
+		playback $( statePlay && echo pause || echo play )
 	else # longpress
 		nextPrevious $1
 	fi
