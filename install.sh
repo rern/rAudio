@@ -169,7 +169,7 @@ rm -f $dirshm/system
 
 if [[ $restart ]]; then
 	systemctl daemon-reload
-	systemctl try-restart $restart
+	systemctl try-restart $( tr ' ' '\n' <<< $restart | sort -u )
 fi
 
 [[ -e /bin/vapoursynth ]] && pacman -Rdd --noconfirm vapoursynth # fix: armv7h terminal error on open
