@@ -214,6 +214,9 @@ playerstop )
 plclear )
 	plClear
 	;;
+radiostop )
+	radioStop
+	;;
 remount )
 	mount -a
 	;;

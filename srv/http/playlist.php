@@ -1,12 +1,13 @@
 <?php
 include 'function.php'; // $hash
 
-$post         = ( object ) $_POST;
-$CMD          = $post->playlist ?? $argv[ 1 ]; // current / list
-$dirdata      = '/srv/http/data/';
-$dirshm       = $dirdata.'shm/';
-$librandom    = file_exists( $dirdata.'system/librandom' );
-$PUSH         = false;
+$post      = ( object ) $_POST;
+$CMD       = $post->playlist ?? $argv[ 1 ]; // current / list
+$cmd_sh    = '/bin/sudo /srv/http/bash/cmd.sh ';
+$dirdata   = '/srv/http/data/';
+$dirshm    = $dirdata.'shm/';
+$librandom = file_exists( $dirdata.'system/librandom' );
+$PUSH      = false;
 
 $MPD          = MphpD();
 
@@ -88,7 +89,10 @@ case 'shuffle':
 	$replace = str_starts_with( $action, 'replace' );
 	$play    = str_ends_with( $action, 'play' );
 	if ( $replace ) $MPD->queue()->clear();
-	if ( $play ) $pos = $replace ? 1 : $MPD->status()[ 'playlistlength' ];
+	if ( $play ) {
+		if ( file_exists( $dirshm.'radio' ) ) exec( $cmd_sh.'radiostop' );
+		$pos = $replace ? 1 : $MPD->status()[ 'playlistlength' ];
+	}
 	switch( $CMD ) {
 		case 'add':      $MPD->queue()->add( $target );                               break;
 		case 'addfind':  $MPD->queue()->add_find( MphpD_filter( $target ) );          break;
@@ -106,7 +110,7 @@ case 'crop':
 	$last   = $status[ 'playlistlength' ];
 	if ( $song + 1 < $last ) $MPD->queue()->delete( [ $song + 1, $last ] );
 	if ( $song > 0 )         $MPD->queue()->delete( [ 0, $song ] );
-	if ( $librandom ) exec( '/srv/http/bash/cmd.sh libraryrandom' );
+	if ( $librandom ) exec( $cmd_sh.'libraryrandom' );
 	break;
 case 'current':
 	$PUSH  = isset( $argv[ 2 ] ) || ! file_exists( $dirshm.'playlist' );

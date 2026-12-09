@@ -530,7 +530,7 @@ radioStop() {
 #...............................................................................
 	mpc -q stop
 	systemctl stop radio
-	systemctl stop dab &> /dev/null
+	[[ -e /etc/systemd/system/dab.service ]] && systemctl stop dab
 	rm -f $dirshm/radio
 	pushStatus
 }

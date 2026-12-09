@@ -385,7 +385,7 @@ function htmlDirectory() {
 	echo $html;
 }
 function htmlRadio() {
-	global $dirs, $html, $index0, $indexes, $search, $STRING, $subdirs;
+	global $dirs, $html, $index0, $indexes, $MODE, $search, $STRING, $subdirs;
 	if ( count( $subdirs ) ) {
 		foreach( $subdirs as $subdir ) {
 			$each          = ( object ) [];
