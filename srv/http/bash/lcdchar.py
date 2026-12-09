@@ -3,7 +3,7 @@
 # rAudio character LCD
 #   lcdchar.py                  playback status daemon (runs until stopped)
 #
-# Trigger changes via FIFO (/srv/http/data/shm/lcdchar.fifo):
+# Trigger changes via FIFO (/tmp/lcdchar.fifo):
 #   echo status > FIFO          reload status.json
 #   echo volume N > FIFO        update volume (0-100)
 #   echo off > FIFO             backlight off
@@ -17,6 +17,7 @@ import json
 import os
 import signal
 import stat
+import textwrap
 import time
 import unicodedata
 from pathlib import Path
@@ -141,11 +142,19 @@ LOGO   = ( ' \r\n' if ROWS > 2 else '' ) + SPACES + RA + RN + SPACES + 'rAudio'
 LOGO_LINES  = ( [ '' ] if ROWS > 2 else [] ) + [ SPACES + RA, SPACES + 'rAudio' ]
 LOGO_LINES += [ '' ] * ( ROWS - len( LOGO_LINES ) ) # same layout as LOGO, one string per row
 
+ASCII_MAP = str.maketrans( {
+      '\r': ' ', '\n': ' ', '\t': ' '
+    , '‘': "'",  '’': "'",  '‚': "'"
+    , '“': '"',  '”': '"',  '„': '"'
+    , '–': '-',  '—': '-',  '−': '-'
+    , '…': '...'
+} )
+
 # --------------------------------------------------------------------
 
 def clean( text ):
-    # A00 charmap has no accented letters: drop the accents (keep full length for scrolling)
-    text = str( text or '' )
+    # sanitize control/typographic chars; A00 charmap has no accented letters: drop accents
+    text = str( text or '' ).translate( ASCII_MAP )
     if cmA00:
         text = ''.join( c for c in unicodedata.normalize( 'NFD', text )
                         if unicodedata.category( c ) != 'Mn' )
@@ -154,15 +163,12 @@ def clean( text ):
 def clip( text ):
     return clean( text )[ :COLS ]
 
-def maxPages( lines ):
-    if not lines: return 1
-    return max( max( 1, ( len( t ) + COLS - 1 ) // COLS ) for t in lines )
-
-def pageSlice( text, page ):
-    if len( text ) <= COLS:
-        return text.ljust( COLS )[ :COLS ]
-    start = page * COLS
-    return text[ start : start + COLS ].ljust( COLS )[ :COLS ]
+def wrapPages( text ):
+    # split text into word-wrapped COLS-wide pages; preserve exact spaces when <= COLS
+    if not text or len( text ) <= COLS:
+        return [ ( text or '' ).ljust( COLS )[ :COLS ] ]
+    chunks = textwrap.wrap( text, width=COLS, break_long_words=True, break_on_hyphens=False )
+    return [ c.ljust( COLS )[ :COLS ] for c in chunks ] or [ ' ' * COLS ]
 
 def flag( v ):
     return str( v ).lower() in ( 'true', '1' )
@@ -173,7 +179,7 @@ def num( v ):
     except ( TypeError, ValueError ): return 0
 
 def second2hms( sec ):
-    h, r = divmod( int( sec ), 3600 )
+    h, r = divmod( max( 0, int( sec ) ), 3600 )
     m, s = divmod( r, 60 )
     if h: return f"{h}:{m:02d}:{s:02d}"
     if m: return f"{m}:{s:02d}"
@@ -181,20 +187,24 @@ def second2hms( sec ):
 
 def volumeString( v ):
     # always 3 characters, right aligned - and never a newline from the file
-    return '' if v in ( None, False ) else str( v ).strip().rjust( 3 )[ -3: ]
+    return '   ' if v in ( None, False, '' ) else str( v ).strip().rjust( 3 )[ -3: ]
 
 # --------------------------------------------------------------------
 
 def emptyState():
-    return SimpleNamespace( play=False, state='stop', lines=[ '' ] * ( ROWS - 1 )
-                          , progress='', total='', elapsed=0, timestamp=0, volume='   ', logo=False )
+    pages = [ [ ' ' * COLS ] for _ in range( ROWS - 1 ) ]
+    return SimpleNamespace( play=False, state='stop', pages=pages, num_pages=1
+                          , shown=[ None ] * ( ROWS - 1 ), progress='', total=''
+                          , elapsed=0, duration=0, volume='   ', logo=False )
 
 def readStatus():
     with open( FILE_STATUS ) as f: s = json.load( f )
     g       = s.get
     if g( 'pllength' ) is not None and num( g( 'pllength' ) ) == 0: # empty playlist: logo
-        return SimpleNamespace( play=False, state='stop', lines=LOGO_LINES, progress='', total=''
-                              , elapsed=0, timestamp=0, volume=volumeString( g( 'volume' ) ), logo=True )
+        pages = [ wrapPages( t ) for t in LOGO_LINES ]
+        return SimpleNamespace( play=False, state='stop', pages=pages, num_pages=1
+                              , shown=[ None ] * len( pages ), progress='', total=''
+                              , elapsed=0, duration=0, volume=volumeString( g( 'volume' ) ), logo=True )
 
     state   = g( 'state' ) or 'stop'
     play    = flag( s[ 'play' ] ) if 'play' in s else state == 'play'
@@ -216,41 +226,55 @@ def readStatus():
         Title = Title or path.stem        # filename
         Album = Album or path.parent.name # dir
 
-    Artist, Title, Album = [ clean( v ) or DOTS for v in ( Artist, Title, Album ) ]
+    Artist, Title, Album = [ clean( v ).strip() or DOTS for v in ( Artist, Title, Album ) ]
     if ROWS == 2:
-        lines = [ Title if play else '' ]
+        lines = [ Title if state != 'stop' else '' ]
     else:
         lines = [ Artist, Title, Album ]
 
-    Time    = num( g( 'Time' ) )
-    elapsed = num( g( 'elapsed' ) )
-    slash   = ( ' / ' if COLS > 16 else '/' ) if Time else ''
-    total   = second2hms( Time ) if Time else ''
+    pages     = [ wrapPages( t ) for t in lines ]
+    num_pages = max( ( len( p ) for p in pages ), default=1 )
+
+    Time      = num( g( 'Time' ) )
+    timestamp = num( g( 'timestamp' ) )
+    lag       = max( 0, round( ( time.time() * 1000 - timestamp ) / 1000 ) ) if play and timestamp else 0
+    elapsed   = num( g( 'elapsed' ) ) + lag
+    if Time and elapsed > Time:
+        elapsed = Time
+
+    slash = ( ' / ' if COLS > 16 else '/' ) if Time else ''
+    total = second2hms( Time ) if Time else ''
     if state == 'stop':
         progress = total
         total    = ''
     else:
         total    = slash + total
-        progress = ( second2hms( elapsed ) if elapsed else '' ) + total
+        progress = second2hms( elapsed ) + total if elapsed else ''
 
     return SimpleNamespace(
           play      = play
         , state     = state
-        , lines     = lines
+        , pages     = pages
+        , num_pages = num_pages
+        , shown     = [ None ] * len( pages )
         , progress  = progress
         , total     = total               # shown after the running clock
         , elapsed   = elapsed
-        , timestamp = num( g( 'timestamp' ) )   # ms epoch when elapsed was taken
+        , duration  = Time
         , volume    = volumeString( g( 'volume' ) )
         , logo      = False
     )
 
 def drawLines( st, page=0 ):
-    for row, text in enumerate( st.lines ):
-        LCD.cursor_pos = ( row, 0 )
-        LCD.write_string( pageSlice( text, page ) )
+    for row, row_pages in enumerate( st.pages ):
+        line = row_pages[ min( page, len( row_pages ) - 1 ) ]
+        if st.shown[ row ] != line:
+            LCD.cursor_pos  = ( row, 0 )
+            LCD.write_string( line )
+            st.shown[ row ] = line
 
 def draw( st ):
+    st.shown = [ None ] * len( st.pages )
     drawLines( st, 0 )
     if st.logo: return
 
@@ -285,25 +309,28 @@ def idleSince( st ):
 
 async def elapsedLoop( st ):
     if st.logo: return
-    pages = maxPages( st.lines )
+    pages = st.num_pages
     if not st.play and pages <= 1: return
 
     width    = COLS - 5
-    lag      = max( 0, round( ( time.time() * 1000 - st.timestamp ) / 1000 ) ) if st.timestamp else 0
-    sec      = st.elapsed + lag
+    sec      = st.elapsed
     time_mon = time.monotonic()
     page     = 0
     pause    = True # pause 1 sleep between each scroll
 
     while True:
         time_mon  += 1.0
-        if st.play:
-            sec           += 1
-            LCD.cursor_pos = ( ROWS - 1, 2 )
-            LCD.write_string( ( second2hms( sec ) + st.total ).ljust( width )[ :width ] )
-
         sleep_time = time_mon - time.monotonic() # keep 1s - no drift by running codes
         if sleep_time > 0: await asyncio.sleep( sleep_time )
+        else:              time_mon = time.monotonic()
+
+        if st.play:
+            sec += 1
+            if st.duration and sec > st.duration:
+                sec = st.duration
+            text = second2hms( sec ) + st.total if sec else ''
+            LCD.cursor_pos = ( ROWS - 1, 2 )
+            LCD.write_string( text.ljust( width )[ :width ] )
 
         if pages > 1:
             if pause:
@@ -321,8 +348,9 @@ async def stopClock( clock ):
 
 async def main():
     loop = asyncio.get_running_loop()
+    task = asyncio.current_task()
     for sig in ( signal.SIGTERM, signal.SIGINT ):    # stop cleanly: LCD closed
-        loop.add_signal_handler( sig, asyncio.current_task().cancel )
+        loop.add_signal_handler( sig, task.cancel )
 
     fd    = openFifo()
     queue = asyncio.Queue()
@@ -415,9 +443,8 @@ async def main():
                 LCD.backlight_enabled = True
                 LCD.cursor_pos = ( ROWS - 1, COLS - 3 )
                 LCD.write_string( st.volume )
-                if idle is None and BACKLIGHT and not st.play:
-                    idle  = time.monotonic()
-                    clock = await stopClock( clock )
+                idle = idleSince( st )
+                if clock is None:
                     clock = asyncio.create_task( elapsedLoop( st ) )
 
     finally:
