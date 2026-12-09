@@ -1517,13 +1517,13 @@ var COMMON    = {
 			, message     : ICON( 'raudio gr' ) +'&ensp;<a style="font-weight: 300">r A u d i o</a>'
 			, buttonlabel : ICON( 'reboot' ) +'Reboot'
 			, buttoncolor : V.orange
-			, button      : () => COMMON.powerOk( 'reboot' )
+			, button      : COMMON.powerOk
 			, oklabel     : ICON( 'power' ) +'Off'
 			, okcolor     : V.red
 			, ok          : () => COMMON.powerOk( 'off' )
 		} );
 	}
-	, powerOk       : ( action, confirm ) => {
+	, powerOk       : ( action = 'reboot', confirm ) => {
 		V[ action ] = true;
 		COMMON.loader();
 		BASH( [ 'shutdown.sh', action, confirm || false, 'CMD CONFIRM' ], std => {
