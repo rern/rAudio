@@ -164,10 +164,10 @@ def clip( text ):
     return clean( text )[ :COLS ]
 
 def wrapPages( text ):
-    # split text into word-wrapped COLS-wide pages; preserve exact spaces when <= COLS
+    # split text into word-wrapped COLS-wide pages; pad 1 leading space on page 1+
     if not text or len( text ) <= COLS:
         return [ ( text or '' ).ljust( COLS )[ :COLS ] ]
-    chunks = textwrap.wrap( text, width=COLS, break_long_words=True, break_on_hyphens=False )
+    chunks = textwrap.wrap( text, width=COLS, subsequent_indent=' ', break_long_words=True, break_on_hyphens=False )
     return [ c.ljust( COLS )[ :COLS ] for c in chunks ] or [ ' ' * COLS ]
 
 def flag( v ):
@@ -267,7 +267,7 @@ def readStatus():
 
 def drawLines( st, page=0 ):
     for row, row_pages in enumerate( st.pages ):
-        line = row_pages[ min( page, len( row_pages ) - 1 ) ]
+        line = row_pages[ page ] if page < len( row_pages ) else ' ' * COLS
         if st.shown[ row ] != line:
             LCD.cursor_pos  = ( row, 0 )
             LCD.write_string( line )
