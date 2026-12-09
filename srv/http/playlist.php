@@ -89,10 +89,7 @@ case 'shuffle':
 	$replace = str_starts_with( $action, 'replace' );
 	$play    = str_ends_with( $action, 'play' );
 	if ( $replace ) $MPD->queue()->clear();
-	if ( $play ) {
-		if ( file_exists( $dirshm.'radio' ) ) exec( $cmd_sh.'radiostop' );
-		$pos = $replace ? 1 : $MPD->status()[ 'playlistlength' ];
-	}
+	if ( $play || $replace ) radioStop();
 	switch( $CMD ) {
 		case 'add':      $MPD->queue()->add( $target );                               break;
 		case 'addfind':  $MPD->queue()->add_find( MphpD_filter( $target ) );          break;
@@ -101,7 +98,7 @@ case 'shuffle':
 		case 'playnext': $MPD->queue()->add( $target, $MPD->status()[ 'song' ] + 1 ); break;
 		case 'shuffle':  $MPD->queue()->shuffle();                                    break;
 	}
-	if ( $play ) $MPD->player()->play( $pos );
+	if ( $play ) $MPD->player()->play( $replace ? 0 : $MPD->status()[ 'playlistlength' ] - 1 );
 	break;
 case 'crop':
 	$PUSH   = true;
@@ -118,6 +115,7 @@ case 'current':
 	break;
 case 'delete':
 	$PUSH  = true;
+	radioStop();
 	$MPD->queue()->delete( $post->target );
 	break;
 case 'playlist': // saved playlist
@@ -339,6 +337,10 @@ function echo_push( $data ) {
 	} else {
 		echo json_encode( $data );
 	}
+}
+function radioStop() {
+	global $cmd_sh, $dirshm;
+	if ( file_exists( $dirshm.'radio' ) ) exec( $cmd_sh.'radiostop' );
 }
 function wsSend( $msg, $channel )  {
 	$ip_port = '//127.0.0.1:8080';
