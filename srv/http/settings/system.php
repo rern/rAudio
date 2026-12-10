@@ -235,7 +235,8 @@ $body        = [
 	  [
 		  'id'       => 'lcdchar'
 		, 'label'    => 'Character LCD'
-		, 'sub'      => 'python-rplcd'
+		, 'sub'      => 'lcdchar'
+		, 'status'   => true
 		, 'help'     => <<< EOF
 <a class="img" data-name="lcdchar">LCD module</a> - display playback data on 16x2 / 20x4 LCD modules.
 EOF

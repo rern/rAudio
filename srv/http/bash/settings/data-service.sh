@@ -65,6 +65,9 @@ dabradio )
 <bll># rtl_test -t</bll>
 $( dabDevice )"
 	;;
+lcdchar )
+	configText $dirsystem/lcdchar.json
+	;;
 localbrowser )
 	PKG=firefox
 	configText $dirsystem/localbrowser.conf

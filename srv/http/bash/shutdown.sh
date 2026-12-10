@@ -39,7 +39,7 @@ if [[ $REBOOT ]]; then
 	delay=$( systemd-analyze | awk '/^Startup/ {s=$NF; sub(/s$/,"",s); printf "%d\n", s + 8}' )
 else
 	case $( tr -d '\0' < /proc/device-tree/compatible ) in
-		*bcm27*  ) delay=10;;
+		*bcm27*  ) delay=8;;
 		*bcm2837 ) delay=12;;
 		*        ) delay=16;;
 	esac

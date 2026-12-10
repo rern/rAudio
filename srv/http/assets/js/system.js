@@ -361,31 +361,64 @@ var UTIL          = {
 	}
 	, lcdchar       : {
 		  gpio : data => {
-			var list  = UTIL.lcdchar.list.slice( 0, 3 );
+			var list = [];
 			[ 'Pins: &emsp; D4', 'RS', 'D5', 'RW', 'D6', 'E', 'D7' ].forEach( ( k, i ) => {
 				list.push( [ k, 'select', { kv: UTIL.board2bcm, sameline: i % 2 == 0 && k !== 'D7' } ] );
 			} );
-			list.push( UTIL.lcdchar.list.at( -1 ) );
 			INFO( {
 				  ...UTIL.lcdchar.json
 				, tab          : [ () => SETTING( 'lcdchar i2c', CONFIG.lcdchar ), '' ]
 				, message      : UTIL.gpiosvg
-				, list         : list
+				, list         : UTIL.lcdchar.list( list )
 				, boxwidth     : 70
 				, values       : data.values
 				, checkchanged : S.lcdchar && data.current === 'gpio'
 			} );
 		}
 		, i2c  : data => {
-			var list          = COMMON.json.clone( UTIL.lcdchar.list );
-			list[ 3 ][ 2 ].kv = data.address;
+			var list = [
+				  [ 'Address',    'radio',  { kv: data.address } ]
+				, [ 'Chip',       'select', { kv: {
+													  'Auto-detect'       : 'auto'
+													, 'AiP31068'          : 'AiP31068'
+													, 'MCP23008'          : 'MCP23008'
+													, 'MCP23017 (Bank A)' : 'MCP23017'
+													, 'MCP23017 (Bank B)' : 'MCP23017B'
+													, 'PCF8574'           : 'PCF8574'
+													, 'ST7032i'           : 'ST7032i'
+													, 'US2066 / SSD1311'  : 'US2066'
+													, 'WS0010 / RS0010'   : 'WS0010'
+												}
+												, nosort: true
+											} ]
+				, [ 'OLED color', 'select', { kv: {
+													  White   : '#ffffff'
+													, Warm    : '#ffbe6e'
+													, Amber   : '#ff8c00'
+													, Orange  : '#ff5000'
+													, Red     : '#ff0000'
+													, Green   : '#00ff00'
+													, Blue    : '#0000ff'
+													, Cyan    : '#00ffff'
+													, Ice     : '#8cdcff'
+													, Magenta : '#ff00ff'
+													, Purple  : '#8c00ff'
+													, Yellow  : '#ffdc00'
+												}
+											} ]
+			];
 			INFO( {
 				  ...UTIL.lcdchar.json
 				, tab          : [ '', () => SETTING( 'lcdchar gpio', CONFIG.lcdchar ) ]
-				, list         : list
-				, boxwidth     : 180
+				, list         : UTIL.lcdchar.list( list )
 				, values       : data.values
 				, checkchanged : S.lcdchar && data.current === 'i2c'
+				, beforeshow   : () => {
+					$( '#infoList select' ).eq( 0 ).on( 'input', function() {
+						$( '#infoList tr' ).eq( 6 ).toggleClass( 'hide', ! /^[UW]/.test( this.value ) );
+					} ).trigger( 'input' );
+					
+				}
 			} );
 		}
 		, json : {
@@ -395,17 +428,18 @@ var UTIL          = {
 			, beforeshow : () => $( '#infoList label' ).css( 'width', '70px' )
 			, cancel   : SWITCH.cancel
 			, ok       : () => {
-				COMMON.json.save( 'lcdchar', _INFO.val() );
+				var val = _INFO.val();
+				if ( ! /^[UW]/.test( val.CHIP[ 0 ] ) ) delete val.COLOR;
+				COMMON.json.save( 'lcdchar', val );
 				SWITCH.enable();
 			}
 		}
-		, list : [
+		, list : list => [
 			  [ 'Type',                 'hidden' ]
 			, [ 'Size',                 'radio',  { kv: { '20x4': 20, '16x2': 16 }, colspan: 3 } ]
 			, [ 'Character Map',        'radio',  { kv: [ 'A00', 'A02' ],           colspan: 3 } ]
-			, [ 'Address',              'radio',  [] ] // set by SETTING
-			, [ 'Chip',                 'select', { kv: [ 'MCP23008', 'MCP23017', 'PCF8574' ] } ]
-			, [ 'Idle sleep <gr>(60s)', 'checkbox' ]
+			, ...list
+			, [ 'Idle sleep <gr>(60s)</gr>', 'checkbox' ]
 		]
 	}
 	, ledcalc       : () => {

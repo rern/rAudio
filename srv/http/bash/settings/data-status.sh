@@ -191,8 +191,8 @@ $module"
 		n=$( compgen -G /dev/i2c* | cut -d- -f2 )
 		[[ $n ]] && data+="
 		
-<bll># i2cdetect -y $n</bll>
-$( timeout 0.1 i2cdetect -y $n )"
+<bll># lcdchar --detect | jq</bll>
+$( lcdchar --detect | jq )"
 	fi
 	echo "$data"
 	;;

@@ -9,33 +9,15 @@ restart+=' bluetooth-button rotaryencoder'
 
 if [[ ! -e /bin/bluealsad ]]; then
 	packages+=' bluealsa'
-	restart+=' bluealsa'
 	rm -rf /etc/systemd/system/bluealsa.service.d
 fi
-if [[ $( mpd_oled -v ) != 'mpd_oled 0.05' ]]; then
-	packages+=' mpd_oled'
-	restart+=' mpd_oled'
+
+if [[ ! -e /bin/lcdchar ]]; then
+	packages+=' lcdchar'
+	rm -rf /etc/systemd/system/lcdchar.service
 fi
 
-file=/etc/systemd/system/lcdchar.service
-if ! grep -q ^After $file; then
-	cat << EOF > $file
-[Unit]
-Description=Character LCD
-After=mpd.service
-
-[Service]
-ExecStart=/srv/http/bash/lcdchar.py
-
-[Install]
-WantedBy=multi-user.target
-EOF
-	restart+=lcdchar$'\n'
-	if systemctl -q is-active lcdchar; then
-		systemctl daemon-reload
-		systemctl enable lcdchar
-	fi
-fi
+[[ $( mpd_oled -v ) != 'mpd_oled 0.05' ]] && packages+=' mpd_oled'
 
 # 20261101
 if [[ ! -e $dirshm/alsa ]]; then
@@ -167,7 +149,8 @@ fi
 [[ -e $dirsystem/color ]] && $dirbash/cmd.sh color
 rm -f $dirshm/system
 
-if [[ $restart ]]; then
+if [[ $packages || $restart ]]; then
+	restart+=" $packages"
 	systemctl daemon-reload
 	systemctl try-restart $( tr ' ' '\n' <<< $restart | sort -u )
 fi
