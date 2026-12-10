@@ -41,7 +41,7 @@ else
 	case $( tr -d '\0' < /proc/device-tree/compatible ) in
 		*bcm27*  ) delay=8;;
 		*bcm2837 ) delay=12;;
-		*        ) delay=16;;
+		*        ) delay=18;;
 	esac
 fi
 pushData power '{ "type": "'$CMD'", "delay": '$(( delay * 1000 ))' }'
