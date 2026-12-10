@@ -1954,9 +1954,8 @@ $( 'body' ).on( 'click', function( e ) {
 		.html( $this.html().replace( /<\/*bll>/g, '' ) )
 		.toggleClass( 'active' );
 	$origin
-		.find( 'option' ).attr( 'selected', false )
-			.eq( $this.index() ).attr( 'selected', true );
-	$origin.trigger( 'input' );
+		.prop( 'selectedIndex', $this.index() )
+		.trigger( 'input' );
 } ).on( 'input', '.dropdown input', function() {
 	var $this   = $( this );
 	var keyword = $this.val();
