@@ -1076,7 +1076,7 @@ $( '#page-library' ).on( 'click', '#lib-list .coverart', function() {
 	} else { // find V.mode in dir
 		var query     = {
 			  library : 'find'
-			, target  : [ [ 'file', 'starts_with', path ], [ V.mode, '==', libpath ] ]
+			, target  : [ [ 'base', '', path ], [ V.mode, '==', libpath ] ]
 		}
 		var modetitle = libpath;
 	}
