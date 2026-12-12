@@ -46,7 +46,7 @@ profile=$( getContent $dirsystem/netctlprofile )
 [[ -s $dirsystem/disable ]] && systemctl disable $( < $dirsystem/disable )
 grep -q nfs-server $dirsystem/enable && $dirsettings/features.sh nfsserver
 rm -rf $dir_config $dirsystem/{crossfade,enable,disable,hostname,netctlprofile,timezone}
-
+# 20260909
 [[ -e $dirwebradio/img ]] && $dirbash/webradio-convert.sh
 chown -R http:http $dirdata/{audiocd,webradio,dabradio} &> /dev/null
 
