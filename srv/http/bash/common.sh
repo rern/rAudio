@@ -259,6 +259,10 @@ getVar() { # var=value
 			;;
 	esac
 }
+i2cModule() {
+	dtparam i2c_arm=on
+	modprobe i2c-dev
+}
 imageCacheBust() {
 	sed -i -E "s/^(.hash *= ).*/\1'?v=$1';/" /srv/http/function.php
 }

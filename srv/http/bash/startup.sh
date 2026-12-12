@@ -123,8 +123,14 @@ CMD ACTION MAC"
 fi
 
 $dirsettings/player-conf.sh &> /dev/null
+for file in lcdchar mpdoled; do
+	[[ -e $dirsystem/$service ]] && i2c+=" $file"
+done
+if [[ $i2c ]]; then
+	i2cModule
+	systemctl start $i2c
+fi
 touch $dirshm/{startup,status.json}
-
 [[ $( < $dirshm/fn_volume ) == volumeMpd ]] && volumeMpdRestore
 [[ -e $dirsystem/volumelimit ]] && volume.set $( getVar startup $dirsystem/volumelimit.conf )
 
