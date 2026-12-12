@@ -12,8 +12,8 @@ file_backup=$dirshm/backup.gz
 dir_config=$dirdata/config
 
 playerStop
-[[ -e $dirmpd/listing ]] && killall cmd-list.sh
 mpc | grep -q ^Updating && systemctl restart mpd
+killProcess cmdlist
 rm -rf $dirdata/{mpd,playlists,webradio}
 if [[ $LIBRARY_ONLY ]]; then
 	bsdtar xpf $file_backup -C /srv/http data/{mpd,playlists,webradio}
@@ -46,7 +46,7 @@ profile=$( getContent $dirsystem/netctlprofile )
 [[ -s $dirsystem/disable ]] && systemctl disable $( < $dirsystem/disable )
 grep -q nfs-server $dirsystem/enable && $dirsettings/features.sh nfsserver
 rm -rf $dir_config $dirsystem/{crossfade,enable,disable,hostname,netctlprofile,timezone}
-
+# 20260909
 [[ -e $dirwebradio/img ]] && $dirbash/webradio-convert.sh
 chown -R http:http $dirdata/{audiocd,webradio,dabradio} &> /dev/null
 

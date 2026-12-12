@@ -51,6 +51,9 @@ pre hr.hrlight {
 	overflow    : auto;
 	user-select : text;
 }
+#infoBox {
+	margin: 0 auto;
+}
 .cbm  { background: var( --cml ); }
 .cbg  { background: #00ff00; }
 .cbgr { background: var( --cg ); }
@@ -72,7 +75,6 @@ pre hr.hrlight {
 		<div class="infobtn infobtn-primary">OK</div>
 	</div>
 </div>
-<br>
 <p class="addontitle gr"><i class="titleicon i-gear blink"></i>&ensp;<wh><?=$title?></wh> - <?=$label?> ...</p>
 <pre class="progress">
 <script> // js must be here before php flush start
@@ -172,10 +174,12 @@ proc_close( $proc );
 // <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 ?>
 </pre>
+</div>
 
 <script> // run after php flush end
 setTimeout( () => clearInterval( scroll ), 1000 );
 E.titleicon.classList.remove( 'blink' );
+E.container.after( E.info );
 E.info.classList.remove( 'hide' );
 E.done = true;
 </script>

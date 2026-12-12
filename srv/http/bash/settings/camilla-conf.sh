@@ -9,7 +9,7 @@
 [[ -e $dirshm/source ]] && SOURCE=1 && icon=btsender
 
 if [[ ( $SINK && ! -e $dirsystem/devicewithbt ) || $SOURCE ]]; then
-	dbus_path=$( bluealsa-cli list-pcms | grep a2dpsrc )
+	dbus_path=$( bluealsactl list-pcms | grep a2dpsrc )
 	[[ ! $dbus_path ]] && echo 'BlueALSA mixer not found.' && exit 1
 #-------------------------------------------------------------------------------
 	[[ $SINK ]] && mac=$( < $dirshm/sink ) || mac=$( < $dirshm/source )
@@ -27,7 +27,7 @@ else
 fi
 
 [[ $icon ]] && icon='<i class="i-'$icon'"></i>'
-notify 'camilla blink' "$icon Config" "${FILE_CONFIG/*configs\/}"
+[[ -e $dishm/startup ]] && notify 'camilla blink' "$icon Config" "${FILE_CONFIG/*configs\/}"
 
 if [[ -e $FILE_CONFIG ]]; then
 	EXISTING=1

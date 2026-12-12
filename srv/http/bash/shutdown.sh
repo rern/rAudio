@@ -36,12 +36,15 @@ fi
 [[ -e $dirshm/audiocd ]] && audioCDplClear
 playerActive upnp && mpc -q clear
 if [[ $REBOOT ]]; then
-	startup=$( systemd-analyze | sed -n '/^Startup/ {s/.*= //; s/[^0-9]//g; p}' )
-	pushData power '{ "type": "reboot", "startup": '$startup' }'
+	delay=$( systemd-analyze | awk '/^Startup/ {s=$NF; sub(/s$/,"",s); printf "%d\n", s + 8}' )
 else
-	pushData power '{ "type": "off" }'
+	case $( tr -d '\0' < /proc/device-tree/compatible ) in
+		*bcm27*  ) delay=8;;
+		*bcm2837 ) delay=12;;
+		*        ) delay=18;;
+	esac
 fi
-
+pushData power '{ "type": "'$CMD'", "delay": '$(( delay * 1000 ))' }'
 if mount | grep -q -m1 $dirnas; then
 	umount -l $dirnas/* &> /dev/null
 	sleep 3
@@ -50,9 +53,8 @@ dir=/sys/class/backlight/rpi_backlight
 if [[ -d $dir ]]; then
 	sudo echo 1 > $dir/bl_power
 elif [[ -e $dirsystem/localbrowser ]]; then
-	DISPLAY=:0 sudo xset dpms force off
+	xExportEnv off
 fi
-logoLcdOled
 rm -rf /var/lib/alsa
 mv $dirshm/alsa /var/lib
 [[ -e /boot/shutdown.sh ]] && /boot/shutdown.sh

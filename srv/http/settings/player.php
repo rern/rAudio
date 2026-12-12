@@ -1,10 +1,9 @@
 <?php
 commonVariables( [
-	  'buttons' => [ 'album', 'camilla', 'equalizer', 'gear', 'pause', 'play', 'refreshlibrary', 'stop', 'volume' ]
+	  'buttons' => [ 'album', 'bluetooth', 'camilla', 'equalizer', 'gear', 'pause', 'play', 'refreshlibrary', 'stop', 'volume' ]
 	, 'labels'  => [ 
-		  'DAB Radio'         => 'dabradio'
-		, 'Device'            => ''
-		, 'Equalizer'         => 'equalizer'
+		  'Device'            => ''
+		, 'DSP'               => 'camilla'
 		, 'Mixer'             => ''
 		, 'Options'           => ''
 		, 'Output'            => ''
@@ -86,7 +85,7 @@ EOF
 	, [
 		  'id'       => 'mixertype'
 		, 'label'    => 'Volume Control'
-		, 'disabled' => $L->dsp.$isenabled
+		, 'disabled' => $L->signalprocessors.$isenabled
 		, 'help'     => <<< EOF
 $B->gear Type:
 	· DAC hardware $L->mixer : Good (if available)
@@ -125,7 +124,7 @@ Disable all manipulations for bit-perfect stream from MPD to DAC output.
 	· $L->output$L->volumecontrol
 	· $L->volume All options
 	· $L->options$L->soxresampler
-	· $T->features$L->dsp$L->signalprocessors
+	· $T->features$L->signalprocessors
 EOF
 	]
 	, [

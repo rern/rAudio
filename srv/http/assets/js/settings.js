@@ -317,7 +317,7 @@ if ( $( 'heading .playback' ).length ) { // for player and camilla
 	}
 	$( '.playback' ).on( 'click', function() {
 		if ( PAGE === 'camilla' && ! S.play ) RENDER.statusStop();
-		BASH( [ 'cmd.sh', S.player === 'mpd' ? 'mpcplayback' : 'playerstop' ] );
+		BASH( [ 'cmd.sh', S.player === 'mpd' ? 'playback' : 'playerstop' ] );
 	} );
 }
 if ( $MENU.length ) {
@@ -420,14 +420,15 @@ $( '#close' ).on( 'click', function() {
 		var message = '';
 		$.each( list, ( k, v ) => message += ICON( k ) +' '+ v +'<br>' );
 		INFO( {
-			  icon         : 'system'
-			, title        : 'System Setting'
-			, header       : '<wh>Reboot required for:</wh>'
-			, message      : '<p>'+ message +'</p>'
-			, cancel       : () => location.href = '/'
-			, okcolor      : V.orange
-			, oklabel      : ICON( 'reboot' ) +'Reboot'
-			, ok           : COMMON.powerOk
+			  icon       : 'system'
+			, title      : 'System Setting'
+			, header     : '<wh>Reboot required for:</wh>'
+			, message    : '<p>'+ message +'</p>'
+			, beforeshow : () => $( '.infomessage' ).css( { width: 'fit-content', margin: '0 auto' } )
+			, cancel     : () => location.href = '/'
+			, okcolor    : V.orange
+			, oklabel    : ICON( 'reboot' ) +'Reboot'
+			, ok         : COMMON.powerOk
 		} );
 	}, 'json' );
 } );

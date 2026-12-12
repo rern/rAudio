@@ -86,7 +86,7 @@
 	<tspan class="p7" x="304" y="24.7">7</tspan>
 	<tspan x="323.9" y="24.7">5</tspan>
 	<tspan x="342" y="24.7">3</tspan>
-	<tspan class="mpdoled power hide" x="360" y="24.7">1</tspan>
+	<tspan class="mpd_oled power hide" x="360" y="24.7">1</tspan>
 	<tspan class="pwr power hide" x="325.8" y="44.5">|</tspan>
 </text>
 <text class="board" transform="matrix(1 0 0 1 1.2268 64)">

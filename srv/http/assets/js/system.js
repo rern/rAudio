@@ -129,7 +129,7 @@ var CONFIG        = {
 	, monitor       : values => {
 		UTIL.monitor[ values.MODEL === 'rpidisplay2' ? 'rpidisplay2' : 'tft' ]( values );
 	}
-	, mpdoled       : values => {
+	, mpd_oled      : values => {
 		var chip       = {
 			  'SH1106 I²C'  : 6
 			, 'SH1106 SPI'  : 7
@@ -145,11 +145,11 @@ var CONFIG        = {
 				, [ 'Spectrum only',           'checkbox' ]
 			]
 			, values       : values
-			, checkchanged : S.mpdoled
+			, checkchanged : S.mpd_oled
 			, boxwidth     : 140
 			, beforeshow   : () => {
 				var $baud = $( '#infoList tr' ).eq( 1 );
-				$baud.toggleClass( 'hide', S.mpdoled && ( values.CHIP < 3 || values.CHIP > 6 ) );
+				$baud.toggleClass( 'hide', S.mpd_oled && ( values.CHIP < 3 || values.CHIP > 6 ) );
 				$( '#infoList select' ).eq( 0 ).on( 'input', function() {
 					var val = this.value;
 					$baud.toggleClass( 'hide', val < 3 || val > 6 );
@@ -361,31 +361,64 @@ var UTIL          = {
 	}
 	, lcdchar       : {
 		  gpio : data => {
-			var list  = UTIL.lcdchar.list.slice( 0, 3 );
+			var list = [];
 			[ 'Pins: &emsp; D4', 'RS', 'D5', 'RW', 'D6', 'E', 'D7' ].forEach( ( k, i ) => {
 				list.push( [ k, 'select', { kv: UTIL.board2bcm, sameline: i % 2 == 0 && k !== 'D7' } ] );
 			} );
-			list.push( UTIL.lcdchar.list.at( -1 ) );
 			INFO( {
 				  ...UTIL.lcdchar.json
 				, tab          : [ () => SETTING( 'lcdchar i2c', CONFIG.lcdchar ), '' ]
 				, message      : UTIL.gpiosvg
-				, list         : list
+				, list         : UTIL.lcdchar.list( list )
 				, boxwidth     : 70
 				, values       : data.values
 				, checkchanged : S.lcdchar && data.current === 'gpio'
 			} );
 		}
 		, i2c  : data => {
-			var list          = COMMON.json.clone( UTIL.lcdchar.list );
-			list[ 3 ][ 2 ].kv = data.address;
+			var list = [
+				  [ 'Address',    'radio',  { kv: data.address } ]
+				, [ 'Chip',       'select', { kv: {
+													  'Auto-detect'       : 'auto'
+													, 'AiP31068'          : 'AiP31068'
+													, 'MCP23008'          : 'MCP23008'
+													, 'MCP23017 (Bank A)' : 'MCP23017'
+													, 'MCP23017 (Bank B)' : 'MCP23017B'
+													, 'PCF8574'           : 'PCF8574'
+													, 'ST7032i'           : 'ST7032i'
+													, 'US2066 / SSD1311'  : 'US2066'
+													, 'WS0010 / RS0010'   : 'WS0010'
+												}
+												, nosort: true
+											} ]
+				, [ 'OLED color', 'select', { kv: {
+													  White   : '#ffffff'
+													, Warm    : '#ffbe6e'
+													, Amber   : '#ff8c00'
+													, Orange  : '#ff5000'
+													, Red     : '#ff0000'
+													, Green   : '#00ff00'
+													, Blue    : '#0000ff'
+													, Cyan    : '#00ffff'
+													, Ice     : '#8cdcff'
+													, Magenta : '#ff00ff'
+													, Purple  : '#8c00ff'
+													, Yellow  : '#ffdc00'
+												}
+											} ]
+			];
 			INFO( {
 				  ...UTIL.lcdchar.json
 				, tab          : [ '', () => SETTING( 'lcdchar gpio', CONFIG.lcdchar ) ]
-				, list         : list
-				, boxwidth     : 180
+				, list         : UTIL.lcdchar.list( list )
 				, values       : data.values
 				, checkchanged : S.lcdchar && data.current === 'i2c'
+				, beforeshow   : () => {
+					$( '#infoList select' ).eq( 0 ).on( 'input', function() {
+						$( '#infoList tr' ).eq( 6 ).toggleClass( 'hide', ! /^[UW]/.test( this.value ) );
+					} ).trigger( 'input' );
+					
+				}
 			} );
 		}
 		, json : {
@@ -395,17 +428,18 @@ var UTIL          = {
 			, beforeshow : () => $( '#infoList label' ).css( 'width', '70px' )
 			, cancel   : SWITCH.cancel
 			, ok       : () => {
-				COMMON.json.save( 'lcdchar', _INFO.val() );
+				var val = _INFO.val();
+				if ( ! /^[UW]/.test( val.CHIP[ 0 ] ) ) delete val.COLOR;
+				COMMON.json.save( 'lcdchar', val );
 				SWITCH.enable();
 			}
 		}
-		, list : [
+		, list : list => [
 			  [ 'Type',                 'hidden' ]
 			, [ 'Size',                 'radio',  { kv: { '20x4': 20, '16x2': 16 }, colspan: 3 } ]
 			, [ 'Character Map',        'radio',  { kv: [ 'A00', 'A02' ],           colspan: 3 } ]
-			, [ 'Address',              'radio',  [] ] // set by SETTING
-			, [ 'Chip',                 'select', { kv: [ 'MCP23008', 'MCP23017', 'PCF8574' ] } ]
-			, [ 'Idle sleep <gr>(60s)', 'checkbox' ]
+			, ...list
+			, [ 'Idle sleep <gr>(60s)</gr>', 'checkbox' ]
 		]
 	}
 	, ledcalc       : () => {
@@ -945,8 +979,8 @@ function renderPage() {
 	[ 'bluetooth', 'wlan' ].forEach( id => {
 		if ( ! S[ id ] && ! $( '#code'+ id ).hasClass( 'hide' ) ) $( '#code'+ id ).addClass( 'hide' );
 	} );
-	$( '#powerbutton' ).toggleClass( 'disabled', S.mpdoled );
-	$( '#mpdoled' ).toggleClass( 'disabled', S.powerbutton );
+	$( '#powerbutton' ).toggleClass( 'disabled', S.mpd_oled );
+	$( '#mpd_oled' ).toggleClass( 'disabled', S.powerbutton );
 	$( '#divsoundprofile' ).toggleClass( 'hide', ! S.lan );
 	$( '#hostname' )
 		.val( S.hostname )
@@ -1002,7 +1036,7 @@ $( '.img' ).on( 'click', function() {
 	var title   = {
 		  lcd           : [ 'TFT 3.5" LCD' ]
 		, lcdchar       : [ 'Character LCD' ]
-		, mpdoled       : [ 'Spectrum OLED' ]
+		, mpd_oled      : [ 'Spectrum OLED' ]
 		, powerbutton   : [ 'Power Button',   'power' ]
 		, relays        : [ 'Relays Module' ]
 		, rotaryencoder : [ 'Rorary Encoder', 'volume' ]
@@ -1021,7 +1055,7 @@ $( '.img' ).on( 'click', function() {
 						+ gnd
 						+'</p><br>'+ ICON( 'warning yl' ) +' I²C VCC - 5V to 3.3V modification'
 						+'<br><img style="margin: 5px 0 0; width: 120px; height: auto;" src="/assets/img/i2cbackpack.jpg">'
-		, mpdoled       : gpiopin
+		, mpd_oled      : gpiopin
 						+ '<br>I²C:'+ scasdl
 						+ '<br>SPI:'+ htmlLegend( [
 								  [ 'grn', 'CLK', 23 ]
@@ -1043,8 +1077,8 @@ $( '.img' ).on( 'click', function() {
 	var list    = '<br><img src="/assets/img/'+ name +'.jpg">';
 	if ( name in txt ) list += txt[ name ];
 	var pinhide = {
-		  lcdchar : [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26,     19,         13, 12, 11, 10, 8, 7 ]
-		, mpdoled : [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26, 21,     16, 15, 13, 12, 11, 10, 8, 7 ]
+		  lcdchar  : [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26,     19,         13, 12, 11, 10, 8, 7 ]
+		, mpd_oled : [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26, 21,     16, 15, 13, 12, 11, 10, 8, 7 ]
 	}
 	INFO( {
 		  icon       : title[ name ][ 1 ] || name
@@ -1058,8 +1092,8 @@ $( '.img' ).on( 'click', function() {
 					$( '.bcm .p'+ UTIL.board2bcm[ n ] ).addClass( 'hide' );
 				} );
 			}
-			$( '#infoList svg .power' ).toggleClass( 'hide', [ 'mpdoled', 'rotaryencoder' ].includes( name ) );
-			$( '#infoList svg .mpdoled' ).toggleClass( 'hide', name !== 'mpdoled' );
+			$( '#infoList svg .power' ).toggleClass( 'hide', [ 'mpd_oled', 'rotaryencoder' ].includes( name ) );
+			$( '#infoList svg .mpd_oled' ).toggleClass( 'hide', name !== 'mpd_oled' );
 		}
 		, okno       : true
 	} );

@@ -17,7 +17,7 @@ commonVariables( [
 		, 'Renderers'     => ''
 		, 'Server rAudio' => 'nfsserver'
 		, 'Shared Data'   => 'networks'
-		, 'Spectrum OLED' => 'mpdoled'
+		, 'Spectrum OLED' => 'mpd_oled'
 		, 'Spotify'       => 'spotify'
 		, 'Storage'       => ''
 		, 'TFT 3.5" LCD'  => 'tft'
@@ -235,7 +235,8 @@ $body        = [
 	  [
 		  'id'       => 'lcdchar'
 		, 'label'    => 'Character LCD'
-		, 'sub'      => 'python-rplcd'
+		, 'sub'      => 'lcdchar'
+		, 'status'   => true
 		, 'help'     => <<< EOF
 <a class="img" data-name="lcdchar">LCD module</a> - display playback data on 16x2 / 20x4 LCD modules.
 EOF
@@ -254,13 +255,13 @@ Note: HDMI connected displays need no settings.
 EOF
 	]
 	,[
-		  'id'       => 'mpdoled'
+		  'id'       => 'mpd_oled'
 		, 'label'    => 'Spectrum OLED'
 		, 'sub'      => 'mpd_oled'
 		, 'status'   => true
 		, 'disabled' => $L->powerbutton.$isenabled
 		, 'help'     => <<<EOF
-<a class="img" data-name="mpdoled">OLED module</a> - display audio level spectrum
+<a class="img" data-name="mpd_oled">OLED module</a> - display audio level spectrum
 
 Note: Not yet support $L->airplay $L->spotify
 EOF
@@ -423,6 +424,10 @@ $listplugin  = [
 	    'jQuery'
 	  , 'A JavaScript library for simplifying HTML DOM tree traversal and manipulation'
 	  , 'https://jquery.com/'
+	],[
+	    'MphpD'
+	  , 'A fully-featured, dependency-free PHP library for MPD'
+	  , 'https://codeberg.org/FloFaber/MphpD'
 	],[
 	    'pica'
 	  , 'Resize image in browser'

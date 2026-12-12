@@ -23,11 +23,11 @@ audio )
 $( aplay -l 2> /dev/null | grep bcm2835 || echo '(No audio devices)' )"
 	;;
 bluealsa )
-	dbuspath=$( bluealsa-cli list-pcms | grep /sink$ )
-	statusCmd "bluealsa-cli info $dbuspath"
+	dbuspath=$( bluealsactl list-pcms | grep /sink$ )
+	statusCmd "bluealsactl info $dbuspath"
 	;;
 bluetooth )
-	statusCmd "rfkill | grep '^I\|bluetooth'"
+	statusCmd 'rfkill list bluetooth'
 	echo
 	statusCmd 'bluetoothctl show'
 	;;
@@ -49,9 +49,9 @@ $( timeout 0.1 $cmd 2>&1 | sed -n '1,/^TICK/ p' )"
 	fi
 	;;
 infobluetooth )
-	dbuspath=$( bluealsa-cli list-pcms | grep ${2//:/_} )
+	dbuspath=$( bluealsactl list-pcms | grep ${2//:/_} )
 	if [[ $dbuspath ]]; then
-		statusCmd "bluealsa-cli info $dbuspath"
+		statusCmd "bluealsactl info $dbuspath"
 		echo
 	fi
 	statusCmd "bluetoothctl info $2"
@@ -181,19 +181,6 @@ $( grep -Ev '^#|^\s*$' /boot/config.txt )"
 
 <bll># $cmd</bll>
 $ignorepkg"
-	filemodule=/etc/modules-load.d/raspberrypi.conf
-	module=$( grep -v snd-bcm2835 $filemodule )
-	if [[ $module ]]; then
-		data+="
-
-<bll># cat $filemodule</bll>
-$module"
-		n=$( compgen -G /dev/i2c* | cut -d- -f2 )
-		[[ $n ]] && data+="
-		
-<bll># i2cdetect -y $n</bll>
-$( timeout 0.1 i2cdetect -y $n )"
-	fi
 	echo "$data"
 	;;
 timezone )
@@ -208,10 +195,10 @@ $( grep -Ev '^#|^$' /etc/pacman.d/mirrorlist )"
 wl )
 	statusCmd 'iw dev'
 	echo
-	statusCmd "iwconfig $( netDevice w )"
+	statusCmd "iw dev $( netDevice w ) link"
 	;;
 wlan )
-	statusCmd 'rfkill | grep wlan'
+	statusCmd 'rfkill list wlan'
 	echo
 	statusCmd 'iw reg get'
 	echo

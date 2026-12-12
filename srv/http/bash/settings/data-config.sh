@@ -70,41 +70,26 @@ lcdchar )
 		[[ $INF ]] && EXISTING=1 || INF=i2c
 	fi
 	if [[ $INF == i2c ]]; then
-		n=$( compgen -G /dev/i2c* | cut -d- -f2 )
-		[[ $n ]] && hex=$( timeout 0.1 i2cdetect -y $n \
-							| awk 'NR>1 {for(i=2;i<=NF;i++) print $i}' \
-							| grep -E '^[0-9a-fA-F]{2}$' )
-		if [[ $hex ]]; then
-			for h in $hex; do
-				address+=', "0x'$h'": '$(( 16#$h ))
-			done
-			address="{ ${address:1} }"
-		else
-			address='{ "0x27": 39, "0x3f": 63 }'
-		fi
-		address=', "address" : '$address
+		address=$( lcdchar --detect | jq -c 'map({ (.address_hex): .address }) | add' )
+		[[ ! $address ]] && address='{ "0x27": 39, "0x3f": 63 }'
 	fi
 	if [[ $EXISTING ]]; then
 		values=$( < $fileconf )
 		if [[ $INF == i2c ]]; then
-			if [[ $hex ]]; then
-				H=$( printf '%x\n' $( jq -r .ADDRESS $fileconf ) )
-				for h in $hex; do
-					[[ $h == $H ]] && ADDR_OK=1 && break
-				done
-			fi
-			[[ ! $ADDR_OK ]] && values=$( jq '.ADDRESS = ""' <<< $values )
+			ADDRESS=$( jq -r .ADDRESS <<< $values )
+			! grep -q $ADDRESS <( jq .[] <<< $address ) && values=$( jq '.ADDRESS = ""' <<< $values )
+			! grep -q COLOR <<< $values && values=$( sed '/BACKLIGHT/ i\  "COLOR": "#ffffff",' <<< $values )
 		fi
 	else
 		values='{ "INF": "'$INF'", "COLS": 20, "CHARMAP": "A00"'
 		if [[ $INF == gpio ]]; then
 			values+=', "P0": 21, "PIN_RS": 15, "P1": 22, "PIN_RW": 18, "P2": 23, "PIN_E": 16, "P3": 24'
 		else
-			values+=', "ADDRESS": "39", "CHIP": "PCF8574", "BACKLIGHT": false'
+			values+=', "ADDRESS": "39", "CHIP": "auto", "BACKLIGHT": false, "COLOR": "#ffffff"'
 		fi
 		values+=', "BACKLIGHT": false }'
 	fi
-	echo '{ "values": '$values', "current": "'$INF'"'$address' }'
+	echo '{ "values": '$values', "current": "'$INF'", "address" : '$address' }'
 	;;
 localbrowser )
 	echo '{
@@ -121,7 +106,7 @@ monitor )
 	fi
 	echo '{ "MODEL": "'$model'" }'
 	;;
-mpdoled )
+mpd_oled )
 	if grep -q '\-o ' /etc/default/mpd_oled; then
 		chip=$( sed -E 's/.*-o (.).*/\1/' /etc/default/mpd_oled )
 	else
@@ -177,7 +162,7 @@ $description
 reboot )
 	if [[ -e $dirshm/reboot ]]; then
 		list=$( < $dirshm/reboot )
-		rm -f $dirshm/reboot
+#		rm -f $dirshm/reboot
 		echo { ${list:1} }
 	else
 		echo false
@@ -239,7 +224,7 @@ servermirror )
 	else
 		list=$( < $file )
 	fi
-	lines=$( sed -E -n '/^### Mirror/,$ {/^\s*$|^### Mirror/ d; s|.*//(.*)\.mirror.*|\1|; p}' <<< $list )
+	lines=$( sed -n -E '/^### Mirror/,$ {/^\s*$|^### Mirror/ d; s|.*//(.*)\.mirror.*|\1|; p}' <<< $list )
 	codelist='"Auto":""'
 	while read line; do
 		if [[ ${line:0:4} == '### ' ]];then
@@ -332,7 +317,7 @@ vuled )
 wlan )
 	codes=$( curl -sL https://git.kernel.org/pub/scm/linux/kernel/git/wens/wireless-regdb.git/plain/db.txt \
 			| awk '/^country/ { printf "|" substr($2, 1, 2)}' ) # latest from source
-	[[ ! $codes ]] && codes=$( sed -nE '/^#W/ {s/.*="(.*)"/|\1/; p}' /etc/conf.d/wireless-regdom | tr -d '\n' )
+	[[ ! $codes ]] && codes=$( sed -n -E '/^#W/ {s/.*="(.*)"/|\1/; p}' /etc/conf.d/wireless-regdom | tr -d '\n' )
 	country_code=$( jq '.["3166-1"]
 							| map({(.name): .alpha_2})
 							| add

@@ -65,6 +65,9 @@ dabradio )
 <bll># rtl_test -t</bll>
 $( dabDevice )"
 	;;
+lcdchar )
+	configText $dirsystem/lcdchar.json
+	;;
 localbrowser )
 	PKG=firefox
 	configText $dirsystem/localbrowser.conf
@@ -80,7 +83,7 @@ $( < $fileconf )"
 	done
 	conf="\
 $( sort <<< $conf | sed 's/  *"/^"/' | column -t -s^ )"
-	for file in curl cdio bluetooth camilladsp fifo httpd snapserver output soxr soxr-custom; do
+	for file in cdio bluetooth camilladsp fifo httpd snapserver output soxr soxr-custom; do
 		fileconf=$dirmpdconf/$file.conf
 		[[ -e $fileconf ]] && conf+="
 $( < $fileconf )"
@@ -90,9 +93,7 @@ $( < $fileconf )"
 $conf"
 	skip+='|configuration file does not exist|wildmidi'
 	;;
-mpdoled )
-	PKG=mpd_oled
-	SERVICE=mpd_oled
+mpd_oled )
 	configText /etc/default/mpd_oled
 	;;
 nfsserver )

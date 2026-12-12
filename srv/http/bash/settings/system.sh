@@ -67,7 +67,7 @@ format )
 	if [[ $UNPART ]]; then
 		echo -e "g\nn\np\n1\n\n\nw" | fdisk $DEV &>/dev/null
 		partprobe $DEV
-		DEV=$( blkid | sed -n '\|^'$DEV'| {s|:.*||;p}' )
+		DEV=$( blkid | sed -n '\|^'$DEV'| {s|:.*||; p; q}' )
 	else
 		umount -l $DEV
 	fi
@@ -142,9 +142,13 @@ dtparam=audio=on"
 	;;
 lcdchar )
 	enableFlagSet
+	if [[ $ON ]]; then
+		serviceRestartEnable
+	else
+		systemctl disable --now lcdchar
+	fi
 	I2CSET=1
 	configTxt
-	systemctl stop lcdchar
 	;;
 mirror )
 	[[ $MIRROR ]] && MIRROR+=.
@@ -182,23 +186,23 @@ dtoverlay=$MODEL:rotate=$ROTATE" >> $file_config
 	I2CSET=1
 	configTxt
 	;;
-mpdoled )
+mpd_oled )
 	enableFlagSet
 	if [[ $ON ]]; then
 		if [[ $CHIP == 1 || $CHIP == 7 ]]; then
 			SPI=1
 		else
 			I2C=1
-			baud=$( sed -n '/baudrate/ {s/.*=//; p}' /boot/config.txt )
+			baud=$( getVar baudrate /boot/config.txt )
 			[[ $baud != $BAUD ]] && sed -i -E 's/(baudrate=).*/\1'$BAUD'/' /boot/config.txt
 		fi
 		[[ $CHIP != 6 ]] && opts+="-o $CHIP"
 		[[ ! $SPECTRUM ]] && opts+=" -X"
 		. /etc/default/mpd_oled
 		[[ $OPTS != $opts ]] && echo 'OPTS="'$opts'"' > /etc/default/mpd_oled
-		! statePlay && mpd_oled $opts -x # logo
+		serviceRestartEnable mpd_oled
 	else
-		mpd_oled $opts -z # clear
+		systemctl disable --now mpd_oled
 	fi
 	fifoToggle
 	I2CSET=1
@@ -317,7 +321,8 @@ tftcalibrate )
 	rotate=$( grep rotate $file_config | cut -d= -f3 )
 	cp -f /etc/X11/{lcd$rotate,xorg.conf.d/99-calibration.conf}
 	systemctl stop localbrowser
-	value=$( DISPLAY=:0 xinput_calibrator | grep Calibration | cut -d'"' -f4 )
+	xExportEnv
+	value=$( xinput_calibrator | grep Calibration | cut -d'"' -f4 )
 	if [[ $value ]]; then
 		sed -i -E 's/(Calibration" +").*/\1'$value'"/' /etc/X11/xorg.conf.d/99-calibration.conf
 		systemctl start localbrowser

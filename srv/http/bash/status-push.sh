@@ -7,11 +7,14 @@
 killProcess statuspush
 echo $$ > $dirshm/pidstatuspush
 
+[[ -e $dirsystem/lcdchar ]] && LCDCHAR=1
 if [[ $1 ]]; then # from status-radio.sh, status-dab.sh, spotifyd.sh
 	status=$1
+	[[ $LCDCHAR ]] && status=$( jq ".volume = $( volume.value )" <<< $status )
 else
-	status=$( $dirbash/status -s | jq '{Album,Artist,coverart,elapsed,file,play,pllength,
-										state,station,Time,timestamp,Title,webradio}' )
+	keys=Album,Artist,coverart,elapsed,file,play,pllength,state,station,Time,timestamp,Title,webradio
+	[[ $LCDCHAR ]] && keys+=,volume
+	status=$( $dirbash/status -s | jq "{ $keys }" )
 fi
 readarray -t lines < <( jq -r .Artist,.Title,.Album,.coverart,.state,.webradio <<< ${status//\`/\'} )
 Artist=${lines[0]}
@@ -50,22 +53,7 @@ if [[ -e $dirsystem/vumeter ]]; then
 fi
 [[ -e $dirshm/power ]] && exit
 # ------------------------------------------------------------------------------
-[[ -e $dirsystem/mpdoled ]] && systemctl $start_stop mpd_oled
-if [[ -e $dirsystem/lcdchar ]]; then
-	if [[ $MPD && $( jq .pllength <<< $status ) == 0 ]]; then
-		$dirbash/lcdchar.py logo
-	else
-		if [[ $player != airplay ]]; then
-			[[ $NEW_STATUS ]] && systemctl restart lcdchar
-		else
-			if [[ ! -e $dirshm/lcdchar ]]; then
-				touch $dirshm/lcdchar
-				systemctl restart lcdchar
-				( sleep 2 && rm -f $dirshm/lcdchar ) & # debounce multiple events
-			fi
-		fi
-	fi
-fi
+[[ $LCDCHAR ]] && echo status > /tmp/lcdchar.fifo
 if [[ -e $dirsystem/stoptimer ]]; then
 	if [[ $PLAY ]]; then
 		[[ ! -e $dirshm/pidstoptimer ]] && $dirbash/stoptimer.sh &> /dev/null &
@@ -78,16 +66,13 @@ if [[ -e $dirsystem/stoptimer ]]; then
 	fi
 fi
 if systemctl -q is-active localbrowser && grep -q onwhileplay=true $dirsystem/localbrowser.conf; then
-	export DISPLAY=:0
+	xExportEnv
 	if [[ $PLAY ]]; then
-		sudo xset dpms force on
-		sudo xset -dpms
+		xset dpms force on
+		xset -dpms
 	else
-		sudo xset +dpms
+		xset +dpms
 	fi
 fi
-if [[ ! $WEBRADIO && -e $dirsystem/librandom ]]; then
-	. $dirbash/cmd-function.sh
-	plAddRandom &
-fi
+[[ ! $WEBRADIO && -e $dirsystem/librandom ]] && libraryRandom &
 [[ $PLAY && $data_scrobble ]] && scrobble "$data_scrobble" # play only (stop: scrobbleOnStop)

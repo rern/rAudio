@@ -4,14 +4,30 @@ alias=r1
 
 . /srv/http/bash/settings/addons.sh
 
+# 20261212
+[[ -e $dirsystem/mpdoled ]] && mv $dirsystem/mpd{,_}oled
+
+restart+=' bluetooth-button rotaryencoder'
+
+if [[ ! -e /bin/bluealsad ]]; then
+	packages+=' bluealsa'
+	rm -rf /etc/systemd/system/bluealsa.service.d
+fi
+
+if [[ ! -e /bin/lcdchar ]]; then
+	packages+=' lcdchar'
+	rm -rf /etc/systemd/system/lcdchar.service
+fi
+
+[[ $( mpd_oled -v ) != 'mpd_oled 0.05' ]] && packages+=' mpd_oled'
+
 # 20261101
 if [[ ! -e $dirshm/alsa ]]; then
 	mv /var/lib/alsa $dirshm/alsa
 	ln -s $dirshm/alsa /var/lib
 fi
 
-! grep -q volume.value $dirbash/rotaryencoder.sh && restart+=rotaryencoder$'\n'
-! grep -q volume.value $dirbash/mpdidle.sh && restart+=mpd$'\n'
+! grep -q volume.value $dirbash/mpdidle.sh && restart+=' mpd'
 
 
 [[ ! -e $dirsystem/btdisable ]] && touch $dirsystem/bluetooth
@@ -20,12 +36,6 @@ file=/etc/systemd/system/bluetoothbutton.service
 if [[ -e $file ]]; then
 	sed -i 's/bluetoothbutton/bluetooth-button/' $file
 	mv $file ${file/bluetoothbutton/bluetooth-button}
-fi
-
-file=/etc/systemd/system/bluealsa.service.d/override.conf
-if ! grep -q volume $file; then
-	sed -i 's/source/source --a2dp-volume/' $file
-	restart+=bluetooth$'\n'
 fi
 
 file=/etc/systemd/system/bluealsa-dbus.service
@@ -48,7 +58,7 @@ sed -i 's/#*\(AlwaysPairable *=\).*/\1 true/' $file
 file=/etc/systemd/system/bluetooth.service.d/override.conf
 if grep -q bluealsa-aplay $file; then
 	sed -i 's/ bluealsa-aplay.*//' $file
-	restart+=bluetooth$'\n'
+	restart+=' bluetooth'
 fi
 
 if [[ -e /bin/camilladsp ]]; then
@@ -100,65 +110,6 @@ $( sed "s|^|$dircamilladsp/configs/|; s| [^ ]| ---&|" <<< $devices )
 	done
 fi
 
-if [[ $( pacman -Q mpd_oled ) < 'mpd_oled 0.04-1' ]]; then
-	packages+=' mpd_oled'
-	file=/lib/systemd/system/mpd_oled.service
-	if grep -q ^ExecStop $file; then
-		sed -i '/^ExecStartPost\|^ExecStop/ d' $file
-		restart+=mpd_oled$'\n'
-	fi
-fi
-
-# 20260922
-file=/etc/spotifyd.conf
-if ! grep -q status-spotifyd $file; then
-	sed -i 's|spotifyd.sh|status-&|' $file
-	restart+=spotifyd$'\n'
-	sed -i -E '/^control|^mixer/ d' $file
-fi
-
-file=/etc/systemd/system/shairport.service
-if ! grep -q status-shairport $file; then
-	sed -i 's|shairport.sh|status-&|' $file
-	restart+=shairport$'\n'
-	
-	file=/etc/shairport-sync.conf
-	name=$( getVar name $file )
-	output=$( getVar output_device $file )
-	mixer=$( getVar mixer_control_name $file )
-	cat << EOF > $file
-general = {
-	name = "$name";
-	run_this_when_volume_is_set = "/bin/sudo /srv/http/bash/cmd.sh volumepush";
-	dbus_service_bus = "system";
-	volume_control_profile = "flat";
-	volume_range_db = 36;
-};
-sessioncontrol = {
-	run_this_before_play_begins = "/bin/sudo /bin/systemctl start shairport";
-	run_this_after_play_ends = "/bin/sudo /srv/http/bash/cmd.sh playerstop";
-};
-alsa = {
-	output_device = "$output";
-	mixer_control_name = "$mixer";
-}
-EOF
-fi
-
-# 20260909
-touch /root/{.bash,.php,.python}_history
-
-! grep -m1 -q ^UDP_PORT $dirbash/websocket.py && restart+=websocket$'\n'
-! grep -m1 -q ^declare $dirbash/rotaryencoder.sh && restart+=rotaryencoder$'\n'
-
-[[ $( < $dirshm/player ) == upnp ]] && touch $dirshm/upnp
-
-chown -R http:http $dirdata/{audiocd,webradio,dabradio} &> /dev/null
-
-[[ -e /boot/kernel.img ]] && sed -i 's|/+R||' /etc/pacman.conf
-
-[[ $( pacman -Q audiocd-meta 2> /dev/null ) < 'audiocd-meta 1.0.4-2' ]] && packages+=' audiocd-meta'
-
 #-------------------------------------------------------------------------------
 [[ $packages ]] && pacman -Sy --noconfirm $packages
 
@@ -192,7 +143,6 @@ if [[ ! -e /bin/camilladsp ]]; then
 	rm -rf $dircamilladsp
 	find /srv/http -type f -name camilla* -delete
 fi
-[[ ! -e /etc/systemd/system/dab.service ]] && rm $dirbash/dab*
 if [[ -e /bin/firefox ]]; then
 	splashRotate
 else
@@ -201,18 +151,16 @@ fi
 [[ -e $dirsystem/color ]] && $dirbash/cmd.sh color
 rm -f $dirshm/system
 
-if [[ $restart ]]; then
+if [[ $packages || $restart ]]; then
+	restart+=" $packages"
 	systemctl daemon-reload
-	systemctl try-restart $( sort -u <<< $restart )
+	systemctl try-restart $( tr ' ' '\n' <<< $restart | sort -u )
 fi
 
 [[ -e /bin/vapoursynth ]] && pacman -Rdd --noconfirm vapoursynth # fix: armv7h terminal error on open
 
-# 20260909
-$dirbash/webradio-convert.sh
-
 installfinish
 
-# 202621010
+# 20261101
 $dirsettings/player-conf.sh
 [[ $warning ]] && echo "$warning"

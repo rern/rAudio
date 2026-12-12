@@ -68,11 +68,11 @@ fi
 if [[ $BT_SINK && ! $CAMILLADSP ]]; then
 	[[ ! -e $dirsystem/devicewithbt ]] && BT_ONLY=1
 	hw=bluealsa
-#	hwspotifyd=$( bluealsa-aplay -L | head -n 1 ) # bluealsa:SRV=org.bluealsa,DEV=xx:xx:xx:xx:xx:xx,PROFILE=a2dp
+#	hwspotifyd=$( bluealsa-aplay -L | head -n 1 ) # bluealsa:DEV=00:11:67:B6:A9:C4,PROFILE=a2dp,SRV=org.bluealsa
 	ln -s $dirmpdconf/{conf/,}bluetooth.conf
-	pcm=$( bluealsa-cli list-pcms | grep /sink$ )
+	pcm=$( bluealsactl list-pcms | grep /sink$ )
 	if [[ $pcm ]]; then
-		info=$( bluealsa-cli info $pcm | grep -E '^(Channels|Format|Sampling)' )
+		info=$( bluealsactl info $pcm | grep -E '^(Channels|Format|Sampling)' )
 		if [[ $info ]]; then
 			read ch fm sr < <( sort <<< $info | cut -d' ' -f2 | tr '\n' ' ' )
 			format=$sr:${fm:1:2}:$ch
@@ -103,10 +103,12 @@ elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
 	type           "alsa"
 	auto_resample  "no"
 	mixer_type     "'$mixertype'"'
+#		[[ $mixertype == hardware ]] && AUDIOOUTPUT+='
+#	mixer_control  "'$mixer'"'
 #--------------->
 	elif [[ ! -e $dirsystem/snapclientserver ]]; then # not client + server on same device
 		hw=hw:$card
-		[[ $mixertype == software && ( $CAMILLADSP || $( bluealsa-cli list-pcms ) ) ]] && mixertype=hardware
+		[[ $mixertype == software && ( $CAMILLADSP || $( bluealsactl list-pcms ) ) ]] && mixertype=hardware
 #---------------< normal
 		AUDIOOUTPUT='
 	name           "'$name'"
@@ -115,14 +117,6 @@ elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
 	auto_resample  "no"
 	auto_format    "no"
 	mixer_type     "'$mixertype'"'
-		if [[ $mixertype == hardware ]]; then # mixer_device must be card index
-			AUDIOOUTPUT+='
-	mixer_control  "'$mixer'"
-	mixer_device   "'$hw'"'
-			[[ -e $dirmpdconf/replaygain.conf && -e $dirsystem/replaygain-hw ]] && \
-				AUDIOOUTPUT+='
-	replay_gain_handler "mixer"'
-		fi
 		[[ -e "$dirsystem/dop-$name" ]] && \
 			AUDIOOUTPUT+='
 	dop            "yes"'
@@ -134,7 +128,14 @@ $( sed 's/^/\t/' "$customfile" )"
 		fi
 #--------------->
 	fi
-	if [[ $AUDIOOUTPUT ]]; then
+	if [[ $mixertype == hardware ]]; then # mixer_device must be card index
+		AUDIOOUTPUT+='
+	mixer_control  "'$mixer'"'
+		[[ -e $dirmpdconf/replaygain.conf && -e $dirsystem/replaygain-hw ]] && \
+			AUDIOOUTPUT+='
+	replay_gain_handler "mixer"'
+	fi
+	if [[ ! $CAMILLADSP && $AUDIOOUTPUT ]]; then
 ######## >
 		echo "\
 audio_output {
@@ -147,7 +148,7 @@ $( sed 's/  *"/^"/' <<< $AUDIOOUTPUT | column -t -s^ )
 	fi
 fi
 
-if [[ -e $dirsystem/mpdoled || -e $dirsystem/vuled || -e $dirsystem/vumeter ||
+if [[ -e $dirsystem/mpd_oled || -e $dirsystem/vuled || -e $dirsystem/vumeter ||
 		( ! $AUDIOOUTPUT && ! $BT_ONLY && ! $CAMILLADSP && ! -e $dirsystem/snapclientserver ) ]]; then
 	ln -sf $dirmpdconf/{conf/,}fifo.conf
 fi
@@ -157,7 +158,7 @@ killProcess cmdlist
 systemctl restart mpd
 serviceIO mpd
 
-if [[ -e $dirsystem/mpcupdate.conf ]]; then
+if [[ ! -e $dirmpd/mpd.db || -e $dirmpd/updating ]]; then
 	mpcUpdate
 elif [[ -e $dirmpd/listing ]]; then
 	$dirbash/cmd-list.sh
@@ -256,8 +257,8 @@ if [[ -e /bin/spotifyd && ! -e $dirmpdconf/snapserver.conf ]]; then
 fi
 
 if [[ $EQUALIZER ]]; then
-	VALUE=$( getVar current $dirsystem/equalizer.json )
 	player=$( < $dirshm/player )
-	[[ $player == airplay || $player == spotify ]] && USER=root || USER=mpd
+	[[ $player == airplay || $player == spotify ]] && USR=root || USR=mpd
+	VALUES=$( jq '.preset[.active]' $dirsystem/equalizer.json )
 	equalizer
 fi

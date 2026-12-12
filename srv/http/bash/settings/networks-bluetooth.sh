@@ -9,7 +9,7 @@
 	# bluez-dbus.service  - changes for push
 	# bluealsa-aplay.service
 		# normal  - dbus path Player ( busctl --list tree org.bluez | grep -E '/player[0-9]+$' )
-		# camilla - dbus_path pcm    ( bluealsa-cli list-pcms )
+		# camilla - dbus_path pcm    ( bluealsactl list-pcms )
 
 [[ -e /dev/shm/bt ]] && exit
 # ------------------------------------------------------------------------------
@@ -64,7 +64,7 @@ bt.connected() {
 bt.pcm() {
 	for i in {1..3}; do
 		sleep 1
-		pcm=$( bluealsa-cli list-pcms | grep ${MAC//:/_} )
+		pcm=$( bluealsactl list-pcms | grep ${MAC//:/_} )
 		[[ $pcm ]] && break
 	done
 	if [[ ! $pcm ]]; then
@@ -169,7 +169,7 @@ $dirsettings/player-conf.sh
 
 if [[ $CONNECTED ]]; then
 	notify.state Ready
-	grep -q -m1 bluetooth=true $dirsystem/autoplay.conf && playback play
+	grep -q -m1 bluetooth=true $dirsystem/autoplay.conf && playback
 fi
 systemctl try-restart rotaryencoder
 pushRefresh networks system
