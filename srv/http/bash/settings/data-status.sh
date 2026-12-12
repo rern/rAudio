@@ -181,11 +181,19 @@ $( grep -Ev '^#|^\s*$' /boot/config.txt )"
 
 <bll># $cmd</bll>
 $ignorepkg"
-	n=$( compgen -G /dev/i2c* | cut -d- -f2 )
-	[[ $n ]] && data+="
+	filemodule=/etc/modules-load.d/raspberrypi.conf
+	module=$( grep -v snd-bcm2835 $filemodule )
+	if [[ $module ]]; then
+		data+="
 
+<bll># cat $filemodule</bll>
+$module"
+		n=$( compgen -G /dev/i2c* | cut -d- -f2 )
+		[[ $n ]] && data+="
+		
 <bll># lcdchar --detect | jq</bll>
 $( lcdchar --detect | jq )"
+	fi
 	echo "$data"
 	;;
 timezone )

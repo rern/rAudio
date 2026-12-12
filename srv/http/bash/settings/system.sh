@@ -140,35 +140,15 @@ dtparam=audio=on"
 		appendSortUnique $dirshm/reboot ', "audio": "On-board Audio"'
 	fi
 	;;
-lcdchar | mpdoled )
-	if [[ $CMD == mpdoled ]]; then
-		if [[ $ON ]]; then
-			if [[ $CHIP == 1 || $CHIP == 7 ]]; then
-				SPI=1
-			else
-				I2C=1
-				baud=$( getVar baudrate /boot/config.txt )
-				[[ $baud != $BAUD ]] && sed -i -E 's/(baudrate=).*/\1'$BAUD'/' /boot/config.txt
-			fi
-			[[ $CHIP != 6 ]] && opts+="-o $CHIP"
-			[[ ! $SPECTRUM ]] && opts+=" -X"
-			. /etc/default/mpd_oled
-			[[ $OPTS != $opts ]] && echo 'OPTS="'$opts'"' > /etc/default/mpd_oled
-		fi
-		fifoToggle
-	fi
+lcdchar )
 	enableFlagSet
 	if [[ $ON ]]; then
-		! lsmod | grep -q i2c && i2cModule
-		systemctl restart $CMD
+		serviceRestartEnable
 	else
-		systemctl stop $CMD
-		i=$( dtoverlay -l | awk -F: '/i2c_arm=on/ {print $1+0; exit}' )
-		[[ $i ]] && dtoverlay -r $i
-		m=$( lsmod | awk '/^i2c/ {print $1}' )
-		[[ $m ]] && rmmod $m
+		systemctl disable --now lcdchar
 	fi
-	pushRefresh
+	I2CSET=1
+	configTxt
 	;;
 mirror )
 	[[ $MIRROR ]] && MIRROR+=.
@@ -203,6 +183,28 @@ dtoverlay=$MODEL:rotate=$ROTATE" >> $file_config
 		sed -i 's/fb0/fb1/' /etc/X11/xorg.conf.d/99-fbturbo.conf
 		systemctl enable localbrowser
 	fi
+	I2CSET=1
+	configTxt
+	;;
+mpdoled )
+	enableFlagSet
+	if [[ $ON ]]; then
+		if [[ $CHIP == 1 || $CHIP == 7 ]]; then
+			SPI=1
+		else
+			I2C=1
+			baud=$( getVar baudrate /boot/config.txt )
+			[[ $baud != $BAUD ]] && sed -i -E 's/(baudrate=).*/\1'$BAUD'/' /boot/config.txt
+		fi
+		[[ $CHIP != 6 ]] && opts+="-o $CHIP"
+		[[ ! $SPECTRUM ]] && opts+=" -X"
+		. /etc/default/mpd_oled
+		[[ $OPTS != $opts ]] && echo 'OPTS="'$opts'"' > /etc/default/mpd_oled
+		serviceRestartEnable mpd_oled
+	else
+		systemctl disable --now mpd_oled
+	fi
+	fifoToggle
 	I2CSET=1
 	configTxt
 	;;
