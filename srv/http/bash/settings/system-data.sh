@@ -105,7 +105,7 @@ fi
 data+=$( dataActive bluetooth nfs-server rotaryencoder smb )
 ##########
 data+=$( dataEnabled \
-			$dirsystem ap lcdchar mpdoled powerbutton relays soundprofile vuled \
+			$dirsystem ap lcdchar mpd_oled powerbutton relays soundprofile vuled \
 			$dirshm relayson )
 if pgrep mkfs &> /dev/null; then
 	storage=$( getContent $dirshm/system-storage )

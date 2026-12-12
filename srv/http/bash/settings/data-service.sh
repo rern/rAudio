@@ -93,9 +93,7 @@ $( < $fileconf )"
 $conf"
 	skip+='|configuration file does not exist|wildmidi'
 	;;
-mpdoled )
-	PKG=mpd_oled
-	SERVICE=mpd_oled
+mpd_oled )
 	configText /etc/default/mpd_oled
 	;;
 nfsserver )

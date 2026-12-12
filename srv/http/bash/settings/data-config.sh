@@ -106,7 +106,7 @@ monitor )
 	fi
 	echo '{ "MODEL": "'$model'" }'
 	;;
-mpdoled )
+mpd_oled )
 	if grep -q '\-o ' /etc/default/mpd_oled; then
 		chip=$( sed -E 's/.*-o (.).*/\1/' /etc/default/mpd_oled )
 	else

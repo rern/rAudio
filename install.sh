@@ -5,6 +5,8 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261212
+[[ -e $dirsystem/mpdoled ]] && mv $dirsystem/mpd{,_}oled
+
 restart+=' bluetooth-button rotaryencoder'
 
 if [[ ! -e /bin/bluealsad ]]; then

@@ -161,7 +161,7 @@ i {
 .i-monitor::before         { content: '\F577' }
 .i-mpd::before,
 .i-player::before          { content: '\F582' }
-.i-mpdoled::before         { content: '\F57A' }
+.i-mpd_oled::before        { content: '\F57A' }
 .i-multiraudio::before     { content: '\F53B' }
 .i-mute::before,
 .i-volume.mute::before     { content: '\F517' }

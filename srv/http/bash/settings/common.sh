@@ -152,7 +152,7 @@ exists() {
 fifoToggle() { # MPD_OLED VU_LED VU_METER
 	local filefifo vumeter
 	filefifo=$dirmpdconf/fifo.conf
-	[[ -e $dirsystem/mpdoled ]] && MPD_OLED=1
+	[[ -e $dirsystem/mpd_oled ]] && MPD_OLED=1
 	[[ -e $dirsystem/vuled ]] && VU_LED=1
 	grep -q -m1 vumeter.*true $dirsystem/display.json && VU_METER=1
 	[[ $VU_METER ]] && touch $dirsystem/vumeter || rm -f $dirsystem/vumeter

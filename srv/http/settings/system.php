@@ -17,7 +17,7 @@ commonVariables( [
 		, 'Renderers'     => ''
 		, 'Server rAudio' => 'nfsserver'
 		, 'Shared Data'   => 'networks'
-		, 'Spectrum OLED' => 'mpdoled'
+		, 'Spectrum OLED' => 'mpd_oled'
 		, 'Spotify'       => 'spotify'
 		, 'Storage'       => ''
 		, 'TFT 3.5" LCD'  => 'tft'
@@ -255,13 +255,13 @@ Note: HDMI connected displays need no settings.
 EOF
 	]
 	,[
-		  'id'       => 'mpdoled'
+		  'id'       => 'mpd_oled'
 		, 'label'    => 'Spectrum OLED'
 		, 'sub'      => 'mpd_oled'
 		, 'status'   => true
 		, 'disabled' => $L->powerbutton.$isenabled
 		, 'help'     => <<<EOF
-<a class="img" data-name="mpdoled">OLED module</a> - display audio level spectrum
+<a class="img" data-name="mpd_oled">OLED module</a> - display audio level spectrum
 
 Note: Not yet support $L->airplay $L->spotify
 EOF

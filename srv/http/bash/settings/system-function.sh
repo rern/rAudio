@@ -23,11 +23,11 @@ configTxt() { # each $CMD removes each own lines > reappends if enable or change
 		grep -Eq 'dtoverlay=.*:rotate=' <<< $config && TFT=1
 		[[ -e $dirsystem/lcdchar ]] && I2C_LCDCHAR=1
 		config=$( grep -Ev '^dtparam=i2c_arm=on|^dtparam=spi=on|^dtparam=i2c_arm_baudrate' <<< $config )
-		# $SPI / $I2C - from mpdoled )
+		# $SPI / $I2C - from mpd_oled )
 		[[ $TFT || $I2C_LCDCHAR || $I2C ]] && config+='
 dtparam=i2c_arm=on'
 		[[ $I2C ]] && config+="
-dtparam=i2c_arm_baudrate=$BAUD" # $baud from mpdoled )
+dtparam=i2c_arm_baudrate=$BAUD" # $baud from mpd_oled )
 		[[ $TFT || $SPI ]] && config+='
 dtparam=spi=on'
 		

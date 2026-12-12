@@ -129,7 +129,7 @@ var CONFIG        = {
 	, monitor       : values => {
 		UTIL.monitor[ values.MODEL === 'rpidisplay2' ? 'rpidisplay2' : 'tft' ]( values );
 	}
-	, mpdoled       : values => {
+	, mpd_oled      : values => {
 		var chip       = {
 			  'SH1106 I²C'  : 6
 			, 'SH1106 SPI'  : 7
@@ -145,11 +145,11 @@ var CONFIG        = {
 				, [ 'Spectrum only',           'checkbox' ]
 			]
 			, values       : values
-			, checkchanged : S.mpdoled
+			, checkchanged : S.mpd_oled
 			, boxwidth     : 140
 			, beforeshow   : () => {
 				var $baud = $( '#infoList tr' ).eq( 1 );
-				$baud.toggleClass( 'hide', S.mpdoled && ( values.CHIP < 3 || values.CHIP > 6 ) );
+				$baud.toggleClass( 'hide', S.mpd_oled && ( values.CHIP < 3 || values.CHIP > 6 ) );
 				$( '#infoList select' ).eq( 0 ).on( 'input', function() {
 					var val = this.value;
 					$baud.toggleClass( 'hide', val < 3 || val > 6 );
@@ -979,8 +979,8 @@ function renderPage() {
 	[ 'bluetooth', 'wlan' ].forEach( id => {
 		if ( ! S[ id ] && ! $( '#code'+ id ).hasClass( 'hide' ) ) $( '#code'+ id ).addClass( 'hide' );
 	} );
-	$( '#powerbutton' ).toggleClass( 'disabled', S.mpdoled );
-	$( '#mpdoled' ).toggleClass( 'disabled', S.powerbutton );
+	$( '#powerbutton' ).toggleClass( 'disabled', S.mpd_oled );
+	$( '#mpd_oled' ).toggleClass( 'disabled', S.powerbutton );
 	$( '#divsoundprofile' ).toggleClass( 'hide', ! S.lan );
 	$( '#hostname' )
 		.val( S.hostname )
@@ -1036,7 +1036,7 @@ $( '.img' ).on( 'click', function() {
 	var title   = {
 		  lcd           : [ 'TFT 3.5" LCD' ]
 		, lcdchar       : [ 'Character LCD' ]
-		, mpdoled       : [ 'Spectrum OLED' ]
+		, mpd_oled      : [ 'Spectrum OLED' ]
 		, powerbutton   : [ 'Power Button',   'power' ]
 		, relays        : [ 'Relays Module' ]
 		, rotaryencoder : [ 'Rorary Encoder', 'volume' ]
@@ -1055,7 +1055,7 @@ $( '.img' ).on( 'click', function() {
 						+ gnd
 						+'</p><br>'+ ICON( 'warning yl' ) +' I²C VCC - 5V to 3.3V modification'
 						+'<br><img style="margin: 5px 0 0; width: 120px; height: auto;" src="/assets/img/i2cbackpack.jpg">'
-		, mpdoled       : gpiopin
+		, mpd_oled      : gpiopin
 						+ '<br>I²C:'+ scasdl
 						+ '<br>SPI:'+ htmlLegend( [
 								  [ 'grn', 'CLK', 23 ]
@@ -1077,8 +1077,8 @@ $( '.img' ).on( 'click', function() {
 	var list    = '<br><img src="/assets/img/'+ name +'.jpg">';
 	if ( name in txt ) list += txt[ name ];
 	var pinhide = {
-		  lcdchar : [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26,     19,         13, 12, 11, 10, 8, 7 ]
-		, mpdoled : [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26, 21,     16, 15, 13, 12, 11, 10, 8, 7 ]
+		  lcdchar  : [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26,     19,         13, 12, 11, 10, 8, 7 ]
+		, mpd_oled : [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26, 21,     16, 15, 13, 12, 11, 10, 8, 7 ]
 	}
 	INFO( {
 		  icon       : title[ name ][ 1 ] || name
@@ -1092,8 +1092,8 @@ $( '.img' ).on( 'click', function() {
 					$( '.bcm .p'+ UTIL.board2bcm[ n ] ).addClass( 'hide' );
 				} );
 			}
-			$( '#infoList svg .power' ).toggleClass( 'hide', [ 'mpdoled', 'rotaryencoder' ].includes( name ) );
-			$( '#infoList svg .mpdoled' ).toggleClass( 'hide', name !== 'mpdoled' );
+			$( '#infoList svg .power' ).toggleClass( 'hide', [ 'mpd_oled', 'rotaryencoder' ].includes( name ) );
+			$( '#infoList svg .mpd_oled' ).toggleClass( 'hide', name !== 'mpd_oled' );
 		}
 		, okno       : true
 	} );

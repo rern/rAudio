@@ -148,7 +148,7 @@ $( sed 's/  *"/^"/' <<< $AUDIOOUTPUT | column -t -s^ )
 	fi
 fi
 
-if [[ -e $dirsystem/mpdoled || -e $dirsystem/vuled || -e $dirsystem/vumeter ||
+if [[ -e $dirsystem/mpd_oled || -e $dirsystem/vuled || -e $dirsystem/vumeter ||
 		( ! $AUDIOOUTPUT && ! $BT_ONLY && ! $CAMILLADSP && ! -e $dirsystem/snapclientserver ) ]]; then
 	ln -sf $dirmpdconf/{conf/,}fifo.conf
 fi

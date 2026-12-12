@@ -186,7 +186,7 @@ dtoverlay=$MODEL:rotate=$ROTATE" >> $file_config
 	I2CSET=1
 	configTxt
 	;;
-mpdoled )
+mpd_oled )
 	enableFlagSet
 	if [[ $ON ]]; then
 		if [[ $CHIP == 1 || $CHIP == 7 ]]; then
