@@ -141,6 +141,7 @@ dtparam=audio=on"
 	fi
 	;;
 lcdchar | mpdoled )
+	enableFlagSet
 	if [[ $CMD == mpdoled ]]; then
 		if [[ $ON ]]; then
 			if [[ $CHIP == 1 || $CHIP == 7 ]]; then
@@ -156,8 +157,8 @@ lcdchar | mpdoled )
 			[[ $OPTS != $opts ]] && echo 'OPTS="'$opts'"' > /etc/default/mpd_oled
 		fi
 		fifoToggle
+		CMD=mpd_oled # mpd_oled.service
 	fi
-	enableFlagSet
 	if [[ $ON ]]; then
 		! lsmod | grep -q i2c && i2cModule
 		systemctl restart $CMD

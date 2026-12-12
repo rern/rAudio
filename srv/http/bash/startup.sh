@@ -123,16 +123,15 @@ CMD ACTION MAC"
 fi
 
 $dirsettings/player-conf.sh &> /dev/null
-for file in lcdchar mpdoled; do
-	[[ -e $dirsystem/$service ]] && i2c+=" $file"
-done
+touch $dirshm/{startup,status.json}
+[[ $( < $dirshm/fn_volume ) == volumeMpd ]] && volumeMpdRestore
+[[ -e $dirsystem/volumelimit ]] && volume.set $( getVar startup $dirsystem/volumelimit.conf )
+[[ -e $dirsystem/lcdchar ]] && i2c=lcdchar
+[[ -e $dirsystem/mpdoled ]] && i2c+=' mpd_oled'
 if [[ $i2c ]]; then
 	i2cModule
 	systemctl start $i2c
 fi
-touch $dirshm/{startup,status.json}
-[[ $( < $dirshm/fn_volume ) == volumeMpd ]] && volumeMpdRestore
-[[ -e $dirsystem/volumelimit ]] && volume.set $( getVar startup $dirsystem/volumelimit.conf )
 
 pushStatus
 $dirbash/status -B '{ "channel": "startup" }'
