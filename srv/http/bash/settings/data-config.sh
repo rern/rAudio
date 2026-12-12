@@ -85,7 +85,7 @@ lcdchar )
 		if [[ $INF == gpio ]]; then
 			values+=', "P0": 21, "PIN_RS": 15, "P1": 22, "PIN_RW": 18, "P2": 23, "PIN_E": 16, "P3": 24'
 		else
-			values+=', "ADDRESS": "39", "CHIP": "PCF8574", "BACKLIGHT": false, "COLOR": "#ffffff"'
+			values+=', "ADDRESS": "39", "CHIP": "auto", "BACKLIGHT": false, "COLOR": "#ffffff"'
 		fi
 		values+=', "BACKLIGHT": false }'
 	fi
