@@ -1209,7 +1209,7 @@ var COMMON    = {
 			cmd = JSON.parse( data );
 			if ( 'filesh' in cmd ) {
 				console.log( "status -P '"+ data +"'" );
-				console.log( cmd.filesh[ 0 ] +' "'+ cmd.filesh[ 1 ] +'"' );
+				console.log( COMMON.baseName( cmd.filesh[ 0 ] ) +' "'+ cmd.filesh[ 1 ] +'"' );
 			} else {
 				console.log( Object.keys( cmd )[ 0 ] +'.php', cmd );
 			}
