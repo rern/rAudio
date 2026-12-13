@@ -52,7 +52,7 @@ mpc -q crossfade 0
 find $dirmpdconf -maxdepth 1 -type l -exec rm {} \; # mpd.conf symlink
 echo 'audio_buffer_size  "4096"' > $dirmpdconf/conf/buffer.conf
 echo 'max_output_buffer_size  "8192"' > $dirmpdconf/conf/outputbuffer.conf
-echo 'replaygain          "album"' > $dirmpdconf/conf/rplaygain.conf
+echo 'replaygain          "album"' > $dirmpdconf/conf/replaygain.conf
 # smb
 sed -i '/read only = no/ d' smbconf=/etc/samba/smb.conf
 # shairport-sync
