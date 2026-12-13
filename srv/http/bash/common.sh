@@ -188,15 +188,6 @@ countRadio() {
 	echo "$counts"
 	echo -n "$list" > $dirmpd/radio
 }
-countsReset() { # countRadio - count and update $dirmpd/radio
-	cat << EOF > $dirmpd/counts
-{
-  "song"      : 0
-, "playlists" : 0\
-$( countRadio )
-}
-EOF
-}
 coverFileLimit() { # from status-coverart.sh, status-dab.sh
 	ls -t $dirshm/online/* 2> /dev/null \
 		| tail -n +11 \
