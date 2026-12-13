@@ -211,6 +211,15 @@ data2json() {
 		echo "$json"
 	fi
 }
+countsReset() { # countRadio - count and update $dirmpd/radio
+	cat << EOF > $dirmpd/counts
+{
+  "song"      : 0
+, "playlists" : 0\
+$( countRadio )
+}
+EOF
+}
 dir2path() {
 	if [[ $1 == /* ]]; then
 		echo "$1"
