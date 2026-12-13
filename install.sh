@@ -159,6 +159,9 @@ fi
 
 [[ -e /bin/vapoursynth ]] && pacman -Rdd --noconfirm vapoursynth # fix: armv7h terminal error on open
 
+# 20260909
+$dirbash/webradio-convert.sh
+
 installfinish
 
 # 20261101
