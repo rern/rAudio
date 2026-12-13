@@ -45,7 +45,7 @@ updateDone() {
 	counts+=$( countMnt )
 	pushStatus
 	pushRefresh player
-	sleep 5 # suppress mpdidle.sh with small database
+	(( $song > 0 )) && sleep 5 # suppress mpdidle.sh with small database
 	pushData mpdupdate '{ "updating": false, "counts": { '$counts' } }'
 }
 
@@ -59,7 +59,7 @@ counts='
 , "playlists" : '$( ls $dirplaylists | wc -l )
 counts+=$( countRadio )
 if [[ $song == 0 ]]; then
-	find $dirmpd -type f ! -name *.db -delete
+	find $dirmpd -type f ! -name mpd.db ! -name radio -delete
 	updateDone
 	exit
 # --------------------------------------------------------------------
