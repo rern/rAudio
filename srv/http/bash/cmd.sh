@@ -200,7 +200,7 @@ password )
 		. $dirsettings/common.sh
 		localBrowserOff
 	fi
-	[[ -e $dirshm/startup ]] && pushData startup { "ready": true }
+	[[ -e $dirshm/startup ]] && pushData startup '{ "ready": true }'
 	;;
 playback )
 	playback

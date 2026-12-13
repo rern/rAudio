@@ -171,7 +171,7 @@ countMnt() {
 	echo "$counts"
 }
 countRadio() {
-	local counts dir files
+	local counts dir files list
 	> $dirmpd/radio
 	for dir in $dirwebradio $dirdabradio; do
 		[[ ! -e $dir ]] && continue
@@ -180,13 +180,12 @@ countRadio() {
 		counts+='
 , "'${dir: -8}'" : '$( wc -l <<< $files )
 		while read file; do
-			uri=$( head -n 1 "$file" )
-			path=$( dirname "$file" )
-			list+="$uri^^$path"$'\n'
+			list+="
+$( head -n 1 "$file" )^^$( dirname "$file" )"
 		done <<< $files
 	done
 	echo "$counts"
-	echo -n "$list" > $dirmpd/radio
+	awk NF <<< $list > $dirmpd/radio
 }
 coverFileLimit() { # from status-coverart.sh, status-dab.sh
 	ls -t $dirshm/online/* 2> /dev/null \
