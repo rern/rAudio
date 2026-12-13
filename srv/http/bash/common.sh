@@ -180,11 +180,12 @@ countRadio() {
 		counts+='
 , "'${dir: -8}'" : '$( wc -l <<< $files )
 		while read file; do
-			list+="$( head -n 1 "$file" )^^$( dirname "$file" )"$'\n'
+			list+="
+$( head -n 1 "$file" )^^$( dirname "$file" )"
 		done <<< $files
 	done
 	echo "$counts"
-	echo -n "$list" > $dirmpd/radio
+	awk NF <<< $list > $dirmpd/radio
 }
 coverFileLimit() { # from status-coverart.sh, status-dab.sh
 	ls -t $dirshm/online/* 2> /dev/null \
