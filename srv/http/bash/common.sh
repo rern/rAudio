@@ -171,7 +171,7 @@ countMnt() {
 	echo "$counts"
 }
 countRadio() {
-	local counts dir files
+	local counts dir files list path uri
 	> $dirmpd/radio
 	for dir in $dirwebradio $dirdabradio; do
 		[[ ! -e $dir ]] && continue
