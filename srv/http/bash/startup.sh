@@ -122,6 +122,7 @@ CMD ACTION MAC"
 	rm $file_btconnected
 fi
 
+! grep -q -m1 '^state: stop' /var/lib/mpd/mpdstate && sed -i 's/^state: .*/state: stop/' /var/lib/mpd/mpdstate
 $dirsettings/player-conf.sh &> /dev/null
 touch $dirshm/{startup,status.json}
 
