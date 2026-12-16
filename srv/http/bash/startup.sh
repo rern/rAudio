@@ -51,6 +51,7 @@ fi
 if [[ -L /var/lib/alsa ]]; then # hard power off
 	rm -f /var/lib/alsa
 	alsactl store
+	! grep -q -m1 '^state: stop' /var/lib/mpd/mpdstate && sed -i 's/^state: .*/state: stop/' /var/lib/mpd/mpdstate
 fi
 mv /var/lib/alsa $dirshm # move to ram
 ln -s $dirshm/alsa /var/lib
@@ -122,7 +123,6 @@ CMD ACTION MAC"
 	rm $file_btconnected
 fi
 
-! grep -q -m1 '^state: stop' /var/lib/mpd/mpdstate && sed -i 's/^state: .*/state: stop/' /var/lib/mpd/mpdstate
 $dirsettings/player-conf.sh &> /dev/null
 touch $dirshm/{startup,status.json}
 
