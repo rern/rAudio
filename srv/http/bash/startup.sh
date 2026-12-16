@@ -48,9 +48,9 @@ elif [[ -e /boot/accesspoint ]]; then
 	mv -f /boot/accesspoint $dirsystem/ap
 fi
 # pre-configure <<<-----------------------------------------------------------
-if [[ -L /var/lib/alsa ]]; then # hard power off
+if [[ ! -e /var/lib/alsa || -L /var/lib/alsa ]]; then # hard power off
 	rm -f /var/lib/alsa
-	alsactl store
+	alsactl store &> /dev/null
 	! grep -q -m1 '^state: stop' /var/lib/mpd/mpdstate && sed -i 's/^state: .*/state: stop/' /var/lib/mpd/mpdstate
 fi
 mv /var/lib/alsa $dirshm # move to ram
