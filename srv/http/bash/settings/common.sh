@@ -105,14 +105,10 @@ data2jsonPatch() {
 	' <<< $1
 }
 dataActive() {
-	local data pkg state tf i
-	state=$( systemctl is-active $@ )
-	tf=${state//inactive/false}
-	tf=( ${tf//active/true} )
+	local data pkg
 	for pkg in $@; do
 		data+='
-, "'${pkg/-}'": '${tf[i]}
-		(( i++ ))
+, "'${pkg/-}'": '$( systemctl -q is-active $pkg && echo true || echo false )
 	done
 	echo "$data"
 }
