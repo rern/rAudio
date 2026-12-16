@@ -22,10 +22,6 @@ audio )
 <bll># aplay -l | grep bcm2835</bll>
 $( aplay -l 2> /dev/null | grep bcm2835 || echo '(No audio devices)' )"
 	;;
-bluealsa )
-	dbuspath=$( bluealsactl list-pcms | grep /sink$ )
-	statusCmd "bluealsactl info $dbuspath"
-	;;
 bluetooth )
 	statusCmd 'rfkill list bluetooth'
 	echo

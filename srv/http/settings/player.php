@@ -44,7 +44,7 @@ $body      = [
 	[
 		  'id'       => 'bluealsa'
 		, 'label'    => 'Bluetooth'
-		, 'sub'      => 'bluealsa-cli'
+		, 'sub'      => 'bluealsa'
 		, 'icon'     => 'btsender'
 		, 'status'   => true
 		, 'input'    => 'bluealsa'
