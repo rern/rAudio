@@ -48,7 +48,8 @@ elif [[ -e /boot/accesspoint ]]; then
 	mv -f /boot/accesspoint $dirsystem/ap
 fi
 # pre-configure <<<-----------------------------------------------------------
-if [[ ! -e /var/lib/alsa || -L /var/lib/alsa ]]; then # hard power off
+if [[ -L /var/lib/alsa || ! -e /var/lib/alsa ]]; then
+	HARD_OFF=1
 	rm -f /var/lib/alsa
 	alsactl store &> /dev/null
 	! grep -q -m1 '^state: stop' /var/lib/mpd/mpdstate && sed -i 's/^state: .*/state: stop/' /var/lib/mpd/mpdstate
@@ -126,9 +127,14 @@ fi
 $dirsettings/player-conf.sh &> /dev/null
 touch $dirshm/{startup,status.json}
 
-[[ $( < $dirshm/fn_volume ) == volumeMpd ]] && volumeMpdRestore
-[[ -e $dirsystem/volumelimit ]] && volume.set $( getVar startup $dirsystem/volumelimit.conf )
-
+if [[ -e $dirsystem/volumelimit ]]; then
+	volume.set $( getVar startup $dirsystem/volumelimit.conf )
+elif [[ -e $dirsystem/volume ]]; then
+	volume.set $( $dirsystem/volume )
+	rm $dirsystem/volume
+elif [[ $HARD_OFF ]]; then
+	volume.set 33
+fi
 pushStatus
 $dirbash/status -B '{ "channel": "startup" }'
 
