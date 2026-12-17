@@ -36,7 +36,7 @@ fi
 [[ -e $dirshm/audiocd ]] && audioCDplClear
 playerActive upnp && mpc -q clear
 if [[ $REBOOT ]]; then
-	delay=$( systemd-analyze | awk '/^Startup/ {s=$NF; sub(/s$/,"",s); printf "%d\n", s + 8}' )
+	delay=$( systemd-analyze | awk '/^Startup/ {printf "%.0f", $NF + 8}' )
 else
 	case $( tr -d '\0' < /proc/device-tree/compatible ) in
 		*bcm27*  ) delay=8;;
