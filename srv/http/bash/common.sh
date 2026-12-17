@@ -756,5 +756,13 @@ webradioCount() {
 xExportEnv() {
 	export DISPLAY=:0
 	export XAUTHORITY=/root/.Xauthority
-	[[ $1 ]] && xset dpms force $1 # on / off
+	[[ ! $1 ]] && return
+#...............................................................................
+	if [[ $1 == toggle ]]; then
+		xset q | grep -m1 -q 'Monitor is On' && onoff=off || onoff=on
+		echo Screen $onoff
+	else
+		onoff=$1
+	fi
+	xset dpms force $onoff
 }

@@ -134,11 +134,7 @@ multiraudioreset )
 	pushSubmenu multiraudio false
 	;;
 screentoggle )
-#	[[ $( vcgencmd display_power ) == display_power=1 ]] && toggle=0 || toggle=1
-#	vcgencmd display_power $toggle # hdmi
-	xset q | grep -m1 -q 'Monitor is On' && onoff=off || onoff=on
-	xExportEnv $onoff
-	echo Screen $onoff
+	xExportEnv toggle
 	;;
 scrobblekey )
 	. <( grep -E -m2 'apikeylastfm|sharedsecret' /srv/http/assets/js/main.js | sed 's/.*, //; s/ *: /=/' )
