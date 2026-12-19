@@ -52,7 +52,7 @@ if [[ -L /var/lib/alsa || ! -e /var/lib/alsa ]]; then
 	HARD_OFF=1
 	rm -f /var/lib/alsa
 	alsactl store &> /dev/null
-	! grep -q -m1 '^state: stop' /var/lib/mpd/mpdstate && sed -i 's/^state: .*/state: stop/' /var/lib/mpd/mpdstate
+	[[ $( getVar state /var/lib/mpd/mpdstate ) != stop ]] && sed -i 's/^state: .*/state: stop/' /var/lib/mpd/mpdstate
 fi
 mv /var/lib/alsa $dirshm # move to ram
 ln -s $dirshm/alsa /var/lib
@@ -135,11 +135,12 @@ elif [[ -e $dirsystem/volume ]]; then
 	volume.set $( $dirsystem/volume )
 	rm $dirsystem/volume
 fi
-pushStatus
 $dirbash/status -B '{ "channel": "startup" }'
 
-if [[ -e $dirsystem/autoplay ]]; then
-	grep -q startup $dirsystem/autoplay.conf && playback
+if [[ -e $dirsystem/autoplay && $( getVar startup $dirsystem/autoplay.conf ) ]]; then
+	! statePlay && playback play
+else
+	pushStatus
 fi
 [[ -e /boot/startup.sh ]] && /boot/startup.sh
 
