@@ -579,7 +579,7 @@ function renderPage() {
 		CONFIG._prompt[ 'camilladsp' ]  = () => COMMON.mixerSet( 'software' );
 		CONFIG._disable[ 'camilladsp' ] = () => COMMON.mixerSet( 'software' );
 	}
-	$( '#volumelimit' ).toggleClass( 'disabled', S.volumenone );
+	$( '#volumelimit' ).toggleClass( 'disabled', S.mixernone );
 	CONTENT();
 }
 
