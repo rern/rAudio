@@ -12,6 +12,7 @@ commonVariables( [
 		, 'SoX Resampler'     => ''
 		, 'Volume'            => ''
 		, 'Volume Control'    => ''
+		, 'Volume Limit'      => 'volumelimit'
 	]
 	, 'menus'   => []
 	, 'tabs'    => [ 'features', 'library', 'playback', 'system' ]
@@ -124,7 +125,7 @@ Disable all manipulations for bit-perfect stream from MPD to DAC output.
 	· $L->output$L->volumecontrol
 	· $L->volume All options
 	· $L->options$L->soxresampler
-	· $T->features$L->signalprocessors
+	· $T->features$L->signalprocessors $L->volumelimit
 EOF
 	]
 	, [

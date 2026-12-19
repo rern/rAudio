@@ -127,13 +127,15 @@ fi
 $dirsettings/player-conf.sh &> /dev/null
 touch $dirshm/{startup,status.json}
 
-if [[ -e $dirsystem/volumelimit ]]; then
-	volume.set $( getVar startup $dirsystem/volumelimit.conf )
-elif [[ $HARD_OFF ]]; then
-	volume.set 25
-elif [[ -e $dirsystem/volume ]]; then
-	volume.set $( $dirsystem/volume )
-	rm $dirsystem/volume
+if [[ ! -e $dirsystem/mixernone ]]; then
+	if [[ -e $dirsystem/volumelimit ]]; then
+		volume.set $( getVar startup $dirsystem/volumelimit.conf )
+	elif [[ $HARD_OFF ]]; then
+		volume.set 25
+	elif [[ -e $dirsystem/volume ]]; then
+		volume.set $( $dirsystem/volume )
+		rm $dirsystem/volume
+	fi
 fi
 $dirbash/status -B '{ "channel": "startup" }'
 

@@ -107,10 +107,10 @@ mixertype )
 	;;
 novolume )
 	mixer.0dB
-	name=$( getContent $dirsystem/audio-output )
+	name=$( getVar name $dirshm/output )
 	echo none > "$dirsystem/mixertype-$name"
 	mpc -q crossfade 0
-	rm -f $dirmpdconf/{normalization,replaygain,soxr}.conf
+	rm -f $dirmpdconf/{normalization,replaygain,soxr}.conf $dirsystem/mixernone
 	for feature in camilladsp equalizer; do
 		[[ -e $dirsystem/$feature ]] && $dirsettings/features.sh "$feature
 OFF"

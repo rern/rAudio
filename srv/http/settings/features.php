@@ -4,6 +4,7 @@ commonVariables( [
 	, 'labels'  => [
 		  'Equalizer'     => 'equalizer'
 		, 'DSP'           => 'camilladsp'
+		, 'No Volume'     => ''
 		, 'Server rAudio' => 'nfsserver'
 		, 'Shared Data'   => 'networks'
 		, 'Wi-Fi'         => 'wifi'
@@ -323,6 +324,7 @@ EOF
 	, [
 		  'id'       => 'volumelimit'
 		, 'label'    => 'Volume Limit'
+		, 'disabled' => $L->novolume.$isenabled
 		, 'help'     => 'Startup volume level and maximum volume limit.'
 	]
 ];
