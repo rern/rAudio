@@ -105,7 +105,7 @@ color() {
 , "custom" : '$( [[ -e $dirsystem/color ]] && echo true || echo false )'
 , "ml"     : [ '${ml:1}' ]
 }' && return
-# --------------------------------------------------------------------
+#...............................................................................
 	filecolor=$dirsystem/color
 	if [[ $HSL ]]; then
 		echo $HSL > $filecolor
@@ -363,14 +363,14 @@ playerActive() {
 }
 playback() {
 	(( $( mpc status %length% ) == 0 )) && return
-# --------------------------------------------------------------------
+#...............................................................................
 	if ! playerActive mpd; then
 		playerStop
 		return
-# --------------------------------------------------------------------
+#...............................................................................
 	fi
 	radioStop
-	[[ ! $ACTION ]] && ACTION=$1 # rotaryencoder.sh, bluetooth-button.sh
+	[[ $1 ]] && ACTION=$1 # rotaryencoder.sh, bluetooth-button.sh
 	if [[ $ACTION == play ]]; then
 		mpc -q play $POS
 		if audioCDtrack; then
@@ -391,7 +391,7 @@ playback() {
 		mpc -q $ACTION
 	fi
 	[[ ! -e $dirsystem/snapclientserver ]] && return
-# --------------------------------------------------------------------
+#...............................................................................
 	# snapclient
 	if [[ $ACTION == play ]]; then
 		sleep 2 # fix stutter
@@ -487,7 +487,7 @@ pushNfsServer() {
 pushPlaylist() {
 	local b buffer data
 	[[ -e $dirshm/pushplaylist ]] && return
-# --------------------------------------------------------------------
+#...............................................................................
 	touch $dirshm/pushplaylist
 	if [[ $( mpc status %length% ) == 0 ]]; then
 		pushData playlist '{ "blank": true }'
