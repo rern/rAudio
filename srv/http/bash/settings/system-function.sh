@@ -74,7 +74,6 @@ displayConfigClear() {
 	video='vt.global_cursor_default=0 video=DSI-1:720x1280@60,rotate=180'
 	sed -i -E "s/ $fbcon| $video//g" $file_cmdline
 	sed -i -E '/hdmi_.*_hotplug|:rotate=|display_auto_detect|dtoverlay=vc4-kms.*/ d' $file_config
-	sed -i 's/fb1/fb0/' /etc/X11/xorg.conf.d/99-fbturbo.conf
 }
 dmesgDev() {
 	dmesg \

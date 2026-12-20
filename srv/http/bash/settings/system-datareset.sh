@@ -59,8 +59,6 @@ sed -i '/read only = no/ d' smbconf=/etc/samba/smb.conf
 mv -f /etc/shairport-sync.conf{.default,}
 # spotifyd
 mv -f /etc/spotifyd.conf{.default,}
-# tft lcd
-sed -i 's/fb1/fb0/' /etc/X11/xorg.conf.d/99-fbturbo.conf
 # hostname
 $dirsettings/system.sh 'hostname
 rAudio

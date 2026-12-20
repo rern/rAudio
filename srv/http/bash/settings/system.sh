@@ -180,7 +180,6 @@ hdmi_force_hotplug=1
 dtoverlay=$MODEL:rotate=$ROTATE" >> $file_config
 		calibrationconf=/etc/X11/xorg.conf.d/99-calibration.conf
 		[[ ! -e $calibrationconf ]] && cp /etc/X11/lcd0 $calibrationconf
-		sed -i 's/fb0/fb1/' /etc/X11/xorg.conf.d/99-fbturbo.conf
 		systemctl enable localbrowser
 	fi
 	I2CSET=1
