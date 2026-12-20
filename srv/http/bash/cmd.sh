@@ -211,6 +211,10 @@ playerstart )
 playerstop )
 	playerStop
 	;;
+playlistscount )
+	count=$( mpc lsplaylists | wc -l )
+	sed -i -E 's/("playlists" *:).*/\1 '$count',/' $dirmpd/counts
+	;;
 plclear )
 	plClear
 	;;

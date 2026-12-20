@@ -42,37 +42,37 @@ case 'playlists':
 				break;
 		}
 	}
+	if ( $action === 'delete' || $action === 'save' ) exec( $cmd_sh.'playlistscount' );
 	$lists   = $MPD->playlists();
 	$count   = count( $lists );
-	if ( $action === 'delete' || $action === 'save' ) {
-		$counts = json_decode( file_get_contents( $dirdata.'mpd/counts' ) );
-		$counts->playlists = $counts;
-		file_put_contents( $dirdata.'mpd/counts', json_encode( $counts, JSON_PRETTY_PRINT ) );
-	}
-	foreach( $lists as $list ) {
-		$each       = ( object ) [];
-		$each->name = $list;
-		$each->sort = stripSort( $list );
-		$array[]    = $each;
-	}
-	sortList( $array );
 	$html    = '';
-	$index0  = '';
 	$indexes = [];
-	foreach( $array as $each ) {
-		$dataindex = dataIndex( $each->sort );
-		$name      = $each->name;
-		$html     .=
+	if ( $count ) {
+		foreach( $lists as $list ) {
+			$each       = ( object ) [];
+			$each->name = $list;
+			$each->sort = stripSort( $list );
+			$array[]    = $each;
+		}
+		sortList( $array );
+		$index0  = '';
+		foreach( $array as $each ) {
+			$dataindex = dataIndex( $each->sort );
+			$name      = $each->name;
+			$html     .=
 '<li '.$dataindex.'>'.
 	icon(  'file-playlist', 'playlist' ).'<a class="lipath">'.$name.'</a><a class="single">'.$name.'</a>'.
 '</li>
 ';
+		}
+		$html   .= indexBar( $indexes );
 	}
-	$html   .= indexBar( $indexes );
 	$data    = [
 		  'html'    => $html
 		, 'indexes' => $indexes
 		, 'count'   => $count
+		, 'action'  => $action
+		, 'name'    => $post->name
 	];
 	echo_push( $data );
 	exit;

@@ -138,17 +138,26 @@ W = {
 		
 		PLAYLIST.playlists.addClear();
 		var count   = data.count;
-		$( '.mode.playlists gr' ).text( count || '' );
-		if ( V.playlistlist && ! count ) {
-			$( '#playlist' ).trigger( 'click' );
-			return
-		}
-		
 		C.playlists = count;
-		if ( V.playlistlist ) {
-			PLAYLIST.playlists.home( data );
-		} else if ( V.playlisttrack ) {
-			if ( 'delete' in data && $( '#pl-title .lipath' ).text() === data.delete ) $( '#playlist' ).trigger( 'click' );
+		if ( V.library ) {
+			if ( V.libraryhome ) $( '.mode.playlists gr' ).text( count || '' );
+		} else if ( V.playlisthome ) {
+			$( '#button-pl-playlists' ).toggleClass( 'disabled', count === 0 );
+		} else if ( V.playlistlist ) {
+			if ( count ) {
+				PLAYLIST.playlists.home( data );
+			} else {
+				$( '#playlist' ).trigger( 'click' );
+			}
+		} else {
+			var name = $( '#pl-title .name' ).text();
+			if ( data.name !== name ) return
+			
+			if ( data.action === 'delete' ) {
+				$( '#button-pl-back' ).trigger( 'click' );
+			} else if ( data.action === 'rename' ) {
+				$( '#pl-title .name' ).html( ICON( 'file-playlist savedlist' ) + data.name );
+			}
 		}
 	}
 	, radiolist : data => {
