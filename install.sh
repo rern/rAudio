@@ -5,6 +5,12 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261222
+file=/etc/udev/rules.d/mouse.rules
+if ! grep -q KERNEL $file; then
+	sed -i 's/ENV/KERNEL=="mouse[0-9]*", ENV/' $file
+	udevadm control --reload-rules
+fi
+
 if [[ -e /bin/firefox && ! -e /bin/xdotool ]]; then
 	packages+=' xdotool'
 	if systemctl -q is-active localbrowser; then

@@ -97,13 +97,14 @@ login )
 	pushSubmenu lock $( [[ -e $dirsystem/login ]] && echo true || echo false )
 	;;
 mouse )
-	file_last=$dirshm/mouse
-	now=$( date +%s%3N )
-	[[ -e $file_last ]] && last=$( < $file_last ) || last=0
-	if (( $(( now - last )) > 1000 )); then # 1s throttle udev.rules events
-		echo $now > $file_last
-		systemctl is-enabled localbrowser && systemctl restart bootsplash localbrowser
-	fi
+	systemctl -q is-enabled localbrowser || exit
+#-------------------------------------------------------------------------------
+	(
+		flock -n 9 || exit
+#-------------------------------------------------------------------------------
+		systemctl restart --no-block bootsplash localbrowser
+		sleep 1
+	) 9> /tmp/mouse.lock
 	;;
 multiraudio )
 	enableFlagSet
