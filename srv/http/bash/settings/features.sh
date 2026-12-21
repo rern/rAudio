@@ -299,16 +299,9 @@ startx )
 	if [[ $ONWHILEPLAY ]]; then
 		statePlay && xset -dpms || xset +dpms
 	fi
-	file=/proc/bus/input/devices
-	if ! grep -q "Handlers=.*mouse" $file \
-		|| grep -q -m1 'Name=.*[Tt]ouch' $file \
-		|| grep -q -m1 'ABS=' $file; then
-		cursor='-use_cursor no'
-	fi
-	matchbox-window-manager $cursor &
-	export $( dbus-launch )
 	export MOZ_USE_XINPUT2=1
-	firefox --kiosk --private-window http://localhost
+	read w h < <( awk -F'[,x]' '{print $1, $2}' /sys/class/graphics/fb0/virtual_size 2>/dev/null || echo "1920 1080" )
+	exec firefox --kiosk --private-window --width $w --height $h http://localhost
 	;;
 stoptimer )
 	enableFlagSet

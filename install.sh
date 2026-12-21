@@ -4,6 +4,8 @@ alias=r1
 
 . /srv/http/bash/settings/addons.sh
 
+# 20261222
+
 # 20261212
 [[ -e $dirsystem/mpdoled ]] && mv $dirsystem/mpd{,_}oled
 
