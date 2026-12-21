@@ -243,6 +243,9 @@ line2array() {
 localBrowserOff() {
 	systemctl disable --now bootsplash localbrowser
 	systemctl enable --now getty@tty1
+	umount -l /root/{.cache,.config}/mozilla
+	rm -rf /root/{.cache,.config}/mozilla
+	fstabColumnReload "$( sed -i '/^tmpfs .*mozilla/ d' /etc/fstab )"
 	sed -i -E 's/tty3.*/tty1/' /boot/cmdline.txt
 	[[ -e $dirshm/sink ]] && systemctl start bluetooth-button
 }

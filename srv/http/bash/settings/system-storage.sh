@@ -60,7 +60,7 @@ if [[ $lines ]]; then
 	done <<< $lines
 fi
 # fstab - nas nvme sata
-lines=$( grep -Ev ^PARTUUID /etc/fstab )
+lines=$( grep -Ev '^PARTUUID|^tmpfs' /etc/fstab )
 if [[ $lines ]]; then
 	lines=$( awk '{print $1"^"$2"^"$3}' <<< $lines | sed 's/\\040/ /g' | sort -r )
 	while read line; do

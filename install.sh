@@ -5,6 +5,14 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261222
+if [[ -e /bin/firefox && ! -e /bin/xdotool ]]; then
+	packages+=' xdotool'
+	if systemctl -q is-active localbrowser; then
+		LOCALBROWSER=1
+		localBrowserOff
+	fi
+	rm -rf /root/{.cache,.config}/mozilla/firefox
+fi
 
 # 20261212
 [[ -e $dirsystem/mpdoled ]] && mv $dirsystem/mpd{,_}oled
@@ -13,15 +21,20 @@ restart+=' bluetooth-button rotaryencoder'
 
 if [[ ! -e /bin/bluealsad ]]; then
 	packages+=' bluealsa'
+	restart+=' bluealsa'
 	rm -rf /etc/systemd/system/bluealsa.service.d
 fi
 
 if [[ ! -e /bin/lcdchar ]]; then
 	packages+=' lcdchar'
+	restart+=' lcdchar'
 	rm -rf /etc/systemd/system/lcdchar.service
 fi
 
-[[ $( mpd_oled -v ) != 'mpd_oled 0.05' ]] && packages+=' mpd_oled'
+if [[ $( mpd_oled -v ) != 'mpd_oled 0.05' ]]; then
+	packages+=' mpd_oled'
+	restart+=' mpd_oled'
+fi
 
 # 20261101
 if [[ ! -e $dirshm/alsa ]]; then
@@ -64,6 +77,7 @@ if grep -q bluealsa-aplay $file; then
 fi
 
 if [[ -e /bin/camilladsp ]]; then
+	systemctl -q is-active camilladsp && restart+=' camilladsp'
 	systemctl stop camilladsp
 	[[ $( pacman -Q camilladsp ) == 'camilladsp 4.1.3-1' ]] && packages+=' camilladsp'
 	dir_bt=$dircamilladsp/configs-bt
@@ -153,13 +167,23 @@ fi
 [[ -e $dirsystem/color ]] && $dirbash/cmd.sh color
 rm -f $dirshm/system
 
-if [[ $packages || $restart ]]; then
-	restart+=" $packages"
+if [[ $restart ]]; then
 	systemctl daemon-reload
 	systemctl try-restart $( tr ' ' '\n' <<< $restart | sort -u )
 fi
 
 [[ -e /bin/vapoursynth ]] && pacman -Rdd --noconfirm vapoursynth # fix: armv7h terminal error on open
+
+# 20261222
+if [[ $LOCALBROWSER ]]; then
+	fstab="\
+$( < /etc/fstab )
+tmpfs /root/.config/mozilla tmpfs defaults,noatime,mode=0700,size=64M 0 0
+tmpfs /root/.cache/mozilla  tmpfs defaults,noatime,mode=0700,size=32M 0 0
+"
+	fstabColumnReload "$fstab"
+	systemctl restart bootsplash localbrowser
+fi
 
 # 20260909
 $dirbash/webradio-convert.sh

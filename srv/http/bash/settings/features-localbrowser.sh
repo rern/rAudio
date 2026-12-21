@@ -1,6 +1,15 @@
 #!/bin/bash
 
 if [[ $ON ]]; then
+	if ! grep -q -m1 '^tmpfs .*mozilla' /etc/fstab; then
+		mkdir -p /root/{.cache,.config}/mozilla
+		fstab="\
+$( < /etc/fstab )
+tmpfs /root/.config/mozilla tmpfs defaults,noatime,mode=0700,size=64M 0 0
+tmpfs /root/.cache/mozilla  tmpfs defaults,noatime,mode=0700,size=32M 0 0
+"
+		fstabColumnReload "$fstab"
+	fi
 	if ! grep -q tty3 /boot/cmdline.txt; then
 		sed -i -E 's/tty1.*/tty3 quiet loglevel=0 logo.nologo vt.global_cursor_default=0/' /boot/cmdline.txt
 		systemctl disable --now getty@tty1
