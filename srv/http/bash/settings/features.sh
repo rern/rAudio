@@ -300,8 +300,8 @@ startx )
 		statePlay && xset -dpms || xset +dpms
 	fi
 	export MOZ_USE_XINPUT2=1
-	read w h < <( awk -F'[,x]' '{print $1, $2}' /sys/class/graphics/fb0/virtual_size 2>/dev/null || echo "1920 1080" )
-	exec firefox --kiosk --private-window --width $w --height $h http://localhost
+	xdotool search --sync --onlyvisible --class firefox windowmove 0 0 windowsize 100% 100% &
+	exec firefox --kiosk http://localhost
 	;;
 stoptimer )
 	enableFlagSet
