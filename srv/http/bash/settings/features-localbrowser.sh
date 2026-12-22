@@ -15,7 +15,7 @@ tmpfs /root/.cache/mozilla  tmpfs defaults,noatime,mode=0700,size=32M 0 0
 		systemctl disable --now getty@tty1
 	fi
 	! systemctl -q is-active localbrowser && RESTART=1
-	. /tmp/localbrowser.conf
+	. $dirshm/localbrowser.conf
 	if [[ $ROTATE != $rotate ]]; then
 		RESTART=1
 		file_config=/boot/config.txt
@@ -44,7 +44,7 @@ tmpfs /root/.cache/mozilla  tmpfs defaults,noatime,mode=0700,size=32M 0 0
 				sed "s/ROTATION_SETTING/$rotate/
 					 s/MATRIX_SETTING/$matrix/" /etc/X11/xinit/rotateconf > $rotateconf
 			fi
-			splashRotate
+			splashRotate $ROTATE
 		fi
 	fi
 	if [[ $ZOOM != $zoom ]]; then
@@ -64,5 +64,5 @@ tmpfs /root/.cache/mozilla  tmpfs defaults,noatime,mode=0700,size=32M 0 0
 else
 	localBrowserOff
 fi
-rm -f /tmp/localbrowser.conf
+rm -f $dirshm/localbrowser.conf
 pushRefresh

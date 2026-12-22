@@ -96,7 +96,7 @@ localbrowser )
   "values"     : '$( conf2json $dirsystem/localbrowser.conf )'
 , "brightness" : '$( getContent /sys/class/backlight/rpi_backlight/brightness false )'
 }'
-	cp $dirsystem/localbrowser.conf /tmp
+	cp $dirsystem/localbrowser.conf $dirshm
 	;;
 monitor )
 	if grep -q -m1 dsi-ili9881-5inch $file_config; then
