@@ -168,7 +168,6 @@ $( '#settings' ).on( 'click', '.settings', function() {
 			break;
 		case 'screenoff':
 			BASH( [ 'screenoff' ] );
-			V.screenoff = true;
 			break;
 		case 'refresh-library':
 			if ( 'sd' in C ) {
@@ -438,11 +437,6 @@ $( '#map-cover i' ).on( 'click', function( e ) {
 		return
 	}
 
-	if ( V.screenoff ) {
-		delete V.screenoff;
-		return
-	}
-
 	var cmd = btnctrl[ this.id.replace( /[a-z]/g, '' ) ];
 	if ( cmd === 'guide' ) {
 		clearTimeout( V.volumebar );
@@ -613,14 +607,6 @@ $( '.btn-cmd' ).on( 'click', function() {
 		}
 	}
 } );
-/*$( '#previous, #next, #coverR, #coverL' ).press( e => {
-	var next = [ 'next', 'coverR' ].includes( e.target.id );
-	if ( ( next && S.position + 1 === S.pllength ) || ( ! next && S.position === 0 ) ) return
-
-	BANNER( 'playlist', 'Playlist', 'Skip to '+ ( next ? 'last ...' : 'first ...' ) );
-	S.position   = next ? S.pllength - 1 : 0;
-	PLAYLIST.skip();
-} );*/
 $( '#bio' ).on( 'click', '.biosimilar', function() {
 	BIO.get( $( this ).text(), 'getsimilar' );
 } ).on( 'click', '.bioback', function() {
