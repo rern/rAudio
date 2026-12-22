@@ -572,13 +572,9 @@ skip() { # context.js, nextPrevious
 splashRotate() {
 	local dirimg rotate
 	dirimg=/srv/http/assets/img
-	if [[ $1 ]]; then
-		rotate=$1
-	else # after update
-		rotate=$( getVar rotate $dirsystem/localbrowser.conf )
-		[[ $rotate == 0 ]] && return
+	. <( grep ^rotate $dirsystem/localbrowser.conf )
+	[[ $rotate == 0 ]] && return
 #...............................................................................
-	fi
 	magick \
 		-density 48 \
 		-background none $dirimg/icon.svg \
@@ -769,4 +765,5 @@ xExportEnv() {
 		onoff=$1
 	fi
 	xset dpms force $onoff
+	echo $onoff
 }

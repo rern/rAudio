@@ -167,7 +167,9 @@ $( '#settings' ).on( 'click', '.settings', function() {
 			location.href = 'settings.php?p=guide';
 			break;
 		case 'screenoff':
-			BASH( [ 'screenoff' ] );
+			BASH( [ 'screenoff' ], state => {
+				if ( state === 'off' ) V.screenoff = true;
+			} );
 			break;
 		case 'refresh-library':
 			if ( 'sd' in C ) {
@@ -436,7 +438,12 @@ $( '#map-cover i' ).on( 'click', function( e ) {
 		VOLUME.barHide( 0 );
 		return
 	}
-
+	
+	if ( 'screenoff' in V ) {
+		delete V.screenoff;
+		return
+	}
+	
 	var cmd = btnctrl[ this.id.replace( /[a-z]/g, '' ) ];
 	if ( cmd === 'guide' ) {
 		clearTimeout( V.volumebar );
