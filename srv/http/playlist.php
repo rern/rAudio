@@ -93,7 +93,7 @@ case 'shuffle':
 	switch( $CMD ) {
 		case 'add':      $MPD->queue()->add( $target );                               break;
 		case 'addfind':  $MPD->queue()->add_find( MphpD_filter( $target ) );          break;
-		case 'load':     $MPD->queue()->load( $target );                              break;
+		case 'load':     $MPD->playlist( $target )->load();                           break;
 		case 'move':     $MPD->queue()->move( ...$target );                           break;
 		case 'playnext': $MPD->queue()->add( $target, $MPD->status()[ 'song' ] + 1 ); break;
 		case 'shuffle':  $MPD->queue()->shuffle();                                    break;
