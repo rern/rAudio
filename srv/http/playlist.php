@@ -90,6 +90,7 @@ case 'shuffle':
 	$play    = str_ends_with( $action, 'play' );
 	if ( $replace ) $MPD->queue()->clear();
 	if ( $play || $replace ) radioStop();
+	if ( $play ) $pos = $replace ? 0 : ( int ) $MPD->status( [ 'playlistlength' ] ); // 1st added song
 	switch( $CMD ) {
 		case 'add':      $MPD->queue()->add( $target );                               break;
 		case 'addfind':  $MPD->queue()->add_find( MphpD_filter( $target ) );          break;
@@ -98,7 +99,7 @@ case 'shuffle':
 		case 'playnext': $MPD->queue()->add( $target, $MPD->status()[ 'song' ] + 1 ); break;
 		case 'shuffle':  $MPD->queue()->shuffle();                                    break;
 	}
-	if ( $play ) $MPD->player()->play( $replace ? 0 : $MPD->status()[ 'playlistlength' ] - 1 );
+	if ( $play ) $MPD->player()->play( $pos );
 	break;
 case 'crop':
 	$PUSH   = true;
