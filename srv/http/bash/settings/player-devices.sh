@@ -20,7 +20,11 @@
 #>hwaddress=hw:1,0 # or hw:Headphones:0
 
 outputdevice=$( getContent $dirsystem/audio-output )
-lines=$( sed -n -E '/^   *|Loopback/! {s/^ |\[.*- //g; s/bcm2835/On-board/; p}' /proc/asound/cards ) # N name_of_card
+lines=$( sed -n -E '/^   *|Loopback/! {
+			s/^ |\[.*- //g; s/bcm2835/On-board/
+			s/vc4-hdmi-/On-board HDMI /
+			p
+		}' /proc/asound/cards ) # N name_of_card
 while read line; do
 	CARD=${line:0:1}
 	[[ $line != *On-board* && $outputdevice ]] && NAME=$outputdevice || NAME=${line:2} # last card - not on-board
