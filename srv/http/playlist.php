@@ -23,22 +23,23 @@ case 'single':
 case 'playlists':
 	$action  = $post->action ?? '';
 	$PUSH    = $action || isset( $argv[ 2 ] );
+	$name    = $post->name ?? '';
 	if ( $action ) {
 		switch( $action ) {
 			case 'delete':
-				$MPD->playlist( $post->name )->delete();
+				$MPD->playlist( $name )->delete();
 				break;
 			case 'rename':
-				$MPD->playlist( $post->oldname )->rename( $post->name );
+				$MPD->playlist( $post->oldname )->rename( $name );
 				break;
 			case 'replace':
-				$MPD->playlist( $post->name )->delete();
-				$MPD->playlist( $post->name )->save();
+				$MPD->playlist( $name )->delete();
+				$MPD->playlist( $name )->save();
 				break;
 			case 'save':
-				if ( file_exists( $dirdata.'playlists/'.$post->name.'.m3u' ) ) exit( -1 );
+				if ( file_exists( $dirdata.'playlists/'.$name.'.m3u' ) ) exit( -1 );
 //----------------------------------------------------------------------------------
-				$MPD->playlist( $post->name )->save();
+				$MPD->playlist( $name )->save();
 				break;
 		}
 	}
@@ -72,7 +73,7 @@ case 'playlists':
 		, 'indexes' => $indexes
 		, 'count'   => $count
 		, 'action'  => $action
-		, 'name'    => $post->name
+		, 'name'    => $name
 	];
 	echo_push( $data );
 	exit;
@@ -86,19 +87,20 @@ case 'shuffle':
 	$PUSH    = true;
 	$action  = $post->action ?? '';
 	$target  = $post->target ?? '';
-	$replace = str_starts_with( $action, 'replace' );
 	$play    = str_ends_with( $action, 'play' );
+	$replace = str_starts_with( $action, 'replace' );
+	if ( $play ) $pos = $replace ? 0 : $MPD->status()[ 'playlistlength' ];
 	if ( $replace ) $MPD->queue()->clear();
 	if ( $play || $replace ) radioStop();
 	switch( $CMD ) {
 		case 'add':      $MPD->queue()->add( $target );                               break;
 		case 'addfind':  $MPD->queue()->add_find( MphpD_filter( $target ) );          break;
-		case 'load':     $MPD->queue()->load( $target );                              break;
+		case 'load':     $MPD->playlist( $target )->load();                           break;
 		case 'move':     $MPD->queue()->move( ...$target );                           break;
 		case 'playnext': $MPD->queue()->add( $target, $MPD->status()[ 'song' ] + 1 ); break;
 		case 'shuffle':  $MPD->queue()->shuffle();                                    break;
 	}
-	if ( $play ) $MPD->player()->play( $replace ? 0 : $MPD->status()[ 'playlistlength' ] - 1 );
+	if ( $play ) $MPD->player()->play( $pos );
 	break;
 case 'crop':
 	$PUSH   = true;
