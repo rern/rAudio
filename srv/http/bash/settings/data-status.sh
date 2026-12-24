@@ -18,9 +18,24 @@ $( cat $dirmpd/albumignore )
 "
 	;;
 audio )
-	echo "\
+	status="\
 <bll># aplay -l | grep -E 'bcm2835|vc4-hdmi'</bll>
-$( aplay -l 2> /dev/null | grep -E 'bcm2835|vc4-hdmi' || echo '(No audio devices)' )"
+$( aplay -l 2> /dev/null | grep -E 'bcm2835|vc4-hdmi' || echo '(No audio devices)' )
+"
+	hdmi=$( ls /sys/class/drm/card*-HDMI-A-*/status )
+	if (( $( wc -l <<< $hdmi ) == 1 )); then
+		status+="
+<bll># cat $hdmi</bll>
+HDMI: $( cat $hdmi )"
+	else
+		status+="
+<bll># cat /sys/class/drm/card*-HDMI-A-*/status</bll>"
+		for file in $hdmi; do
+			status+="
+HDMI ${file: -8:1}: $( cat $file )"
+		done
+	fi
+	echo "$status"
 	;;
 bluetooth )
 	statusCmd 'rfkill list bluetooth'
@@ -31,17 +46,24 @@ btmixer )
 	statusCmd 'amixer -MD bluealsa'
 	;;
 device )
-	. <( grep ^card $dirshm/output )
+	. $dirshm/output
 	if statePlay; then
 		cmd="cat /proc/asound/card$card/pcm*p/sub*/hw_params"
 		echo "\
 <bll># $cmd</bll> <gr>(playing)</gr>
 $( $cmd )"
 	else
-		cmd="aplay -D hw:$card /dev/zero --dump-hw-params"
-		echo "\
+		if [[ $name == "On-board HDMI"* ]]; then
+			cat /sys/class/drm/card$card-HDMI-A-$(( card + 1 ))/status | grep -q ^disconnected && DISCONNECTED=1
+		fi
+		if [[ $DISCONNECTED ]]; then
+			echo '(HDMI not connected)'
+		else
+			cmd="aplay -D hw:$card /dev/zero --dump-hw-params"
+			echo "\
 <bll># $cmd</bll> <gr>(stopped)</gr>
 $( timeout 0.1 $cmd 2>&1 | sed -n '1,/^TICK/ p' )"
+		fi
 	fi
 	;;
 infobluetooth )

@@ -28,6 +28,13 @@ fi
 rm -f $dirmpdconf/{bluetooth,camilladsp,fifo,output}.conf
 
 if [[ -e /proc/asound/card0 ]]; then # not depend on /etc/asound.conf which might be broken from bad script
+	if aplay -l | grep -q '^card 0: .*vc4-hdmi'; then
+		grep -q disconnected /sys/class/drm/card0-HDMI-A-1/status && NO_SOUND=1
+	fi
+else
+	NO_SOUND=1
+fi
+if [[ ! $NO_SOUND ]]; then
 	rm -f $dirshm/nosound
 	. $dirsettings/player-devices.sh # >>>>>>>>>>>>>>> $card, $name, $mixer, $mixertype
 else
