@@ -28,8 +28,8 @@ fi
 rm -f $dirmpdconf/{bluetooth,camilladsp,fifo,output}.conf
 
 if [[ -e /proc/asound/card0 ]]; then # not depend on /etc/asound.conf which might be broken from bad script
-	if aplay -l | grep -q '^card 0: .*vc4-hdmi'; then
-		grep -q disconnected /sys/class/drm/card0-HDMI-A-1/status && NO_SOUND=1
+	if ! grep -q bcm2835 /proc/asound/cards && ! grep '^eld_valid *1' /proc/asound/vc4hdmi*/eld* &> /dev/null; then
+		NO_SOUND=1
 	fi
 else
 	NO_SOUND=1

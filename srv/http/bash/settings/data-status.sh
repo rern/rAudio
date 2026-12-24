@@ -22,7 +22,7 @@ audio )
 <bll># aplay -l | grep -E 'bcm2835|vc4-hdmi'</bll>
 $( aplay -l 2> /dev/null | grep -E 'bcm2835|vc4-hdmi' || echo '(No audio devices)' )
 "
-	hdmi=$( ls /sys/class/drm/card*-HDMI-A-*/status )
+	hdmi=$( ls /sys/class/drm/card*-HDMI-A-*/status ) # connect state only, not with audio or not
 	if (( $( wc -l <<< $hdmi ) == 1 )); then
 		status+="
 <bll># cat $hdmi</bll>
