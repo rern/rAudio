@@ -84,12 +84,12 @@ dmesgDev() {
 onboardAudio() {
 	if [[ $ON ]]; then
 		echo "
-dtoverlay=vc4-kms-v3d
-dtparam=audio=on"
+dtparam=audio=on
+dtoverlay=vc4-kms-v3d"
 	else
 		echo "
-dtoverlay=vc4-kms-v3d,noaudio
-dtparam=audio=off"
+dtparam=audio=off
+dtoverlay=vc4-kms-v3d,noaudio"
 	fi
 }
 pushStorage() {
