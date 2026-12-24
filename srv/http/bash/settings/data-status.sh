@@ -19,8 +19,8 @@ $( cat $dirmpd/albumignore )
 	;;
 audio )
 	echo "\
-<bll># aplay -l | grep -E 'bcm2835|vc4-hdmi-'</bll>
-$( aplay -l 2> /dev/null | grep -E 'bcm2835|vc4-hdmi-' || echo '(No audio devices)' )"
+<bll># aplay -l | grep -E 'bcm2835|vc4-hdmi'</bll>
+$( aplay -l 2> /dev/null | grep -E 'bcm2835|vc4-hdmi' || echo '(No audio devices)' )"
 	;;
 bluetooth )
 	statusCmd 'rfkill list bluetooth'
