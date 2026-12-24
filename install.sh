@@ -181,6 +181,13 @@ fi
 [[ -e /bin/vapoursynth ]] && pacman -Rdd --noconfirm vapoursynth # fix: armv7h terminal error on open
 
 # 20261222
+file=/boot/config.txt
+if ! grep -q vc4-kms-v3d $file; then
+	grep -q dtparam=audio=on $file && onoff=ON || onoff=OFF
+	$dirsettings/system.sh "audio
+$onoff"
+fi
+
 if [[ $LOCALBROWSER ]]; then
 	fstab="\
 $( < /etc/fstab )

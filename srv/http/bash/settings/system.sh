@@ -14,12 +14,8 @@ case $CMD in
 
 audio )
 	enableFlagSet
-	if [[ $ON ]] ; then
-		config="$( < $file_config )
-dtparam=audio=on"
-	else
-		config=$( grep -v ^dtparam=audio=on $file_config )
-	fi
+	config=$( grep -Ev "^dtparam=audio=|^dtoverlay=vc4-kms-v3d" $file_config )
+	config+=$( onboardAudio )
 	configTxt
 	;;
 bluetooth )
@@ -110,7 +106,8 @@ force_eeprom_read=0"
 i2smodule )
 	prevaplayname=$( getContent $dirsystem/audio-aplayname )
 	cirrusconf=/etc/modprobe.d/cirrus.conf
-	config=$( grep -Ev "^dtparam=i2s=on|^dtoverlay=$prevaplayname|gpio=25=op,dh|^dtparam=audio=on" $file_config )
+	config=$( grep -Ev "gpio=25=op,dh|^dtparam=(i2s=on|audio=)|^dtoverlay=($prevaplayname|vc4-kms-v3d)" $file_config )
+	config+=$( onboardAudio )
 	if [[ $APLAYNAME ]]; then
 		config+="
 dtparam=i2s=on
@@ -129,16 +126,9 @@ gpio=25=op,dh"
 			[[ $APLAYNAME == wm8960-soundcard ]] && I2CSET=1
 		fi
 	else
-		ON= # for pushData reboot
-		config+="
-dtparam=audio=on"
 		rm -f $dirsystem/audio-{aplayname,output} $cirrusconf
 	fi
 	configTxt
-	if [[ ! $ON ]]; then
-		notify audio 'Onboard Audio' 'Reboot required' 5000
-		appendSortUnique $dirshm/reboot ', "audio": "On-board Audio"'
-	fi
 	;;
 lcdchar )
 	enableFlagSet

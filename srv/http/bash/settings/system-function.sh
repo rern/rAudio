@@ -81,6 +81,17 @@ dmesgDev() {
 		| awk -F '[][]' '/ sd .* \[sd.] / {print $4}' \
 		| tail -n 1
 }
+onboardAudio() {
+	if [[ $ON ]]; then
+		echo "
+dtoverlay=vc4-kms-v3d
+dtparam=audio=on"
+	else
+		echo "
+dtoverlay=vc4-kms-v3d,noaudio
+dtparam=audio=off"
+	fi
+}
 pushStorage() {
 	pushData storage '{ "page": "system", "storage"  : '$( $dirsettings/system-storage.sh )' }'
 }
