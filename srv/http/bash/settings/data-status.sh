@@ -53,17 +53,10 @@ device )
 <bll># $cmd</bll> <gr>(playing)</gr>
 $( $cmd )"
 	else
-		if [[ $name == "On-board HDMI"* ]]; then
-			cat /sys/class/drm/card$card-HDMI-A-$(( card + 1 ))/status | grep -q ^disconnected && DISCONNECTED=1
-		fi
-		if [[ $DISCONNECTED ]]; then
-			echo '(HDMI not connected)'
-		else
-			cmd="aplay -D hw:$card /dev/zero --dump-hw-params"
-			echo "\
+		cmd="aplay -D hw:$card /dev/zero --dump-hw-params"
+		echo "\
 <bll># $cmd</bll> <gr>(stopped)</gr>
 $( timeout 0.1 $cmd 2>&1 | sed -n '1,/^TICK/ p' )"
-		fi
 	fi
 	;;
 infobluetooth )
