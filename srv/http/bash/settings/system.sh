@@ -150,7 +150,6 @@ monitor )
 	if [[ $MODEL == rpidisplay2 ]]; then
 		if [[ $ON ]]; then
 			sed -i "s/$/ $video/" $file_cmdline
-			sed -i '/hdmi_force_hotplug/ d' $file_config
 			echo "\
 hdmi_ignore_hotplug=1
 display_auto_detect=1
@@ -166,7 +165,6 @@ dtoverlay=vc4-kms-dsi-ili9881-5inch" >> $file_config
 		sed -i "1 s/$/ $fbcon/" $file_cmdline
 		. <( grep ^ROTATE $dirsystem/localbrowser.conf )
 		echo "\
-hdmi_force_hotplug=1
 dtoverlay=$MODEL:rotate=$ROTATE" >> $file_config
 		calibrationconf=/etc/X11/xorg.conf.d/99-calibration.conf
 		[[ ! -e $calibrationconf ]] && cp /etc/X11/lcd0 $calibrationconf

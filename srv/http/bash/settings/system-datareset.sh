@@ -13,7 +13,6 @@ disable_overscan=1
 disable_splash=1
 dtparam=audio=on
 dtparam=sd_poll_once=on
-hdmi_force_hotplug=1
 max_usb_current=1
 usb_max_current_enable=1"
 [[ -e /boot/kernel.img ]] && config+="
@@ -28,8 +27,6 @@ if [[ -e /bin/firefox ]]; then
 	sed -i 's/tty1/tty3 quiet loglevel=0 logo.nologo vt.global_cursor_default=0/' /boot/cmdline.txt
 	systemctl disable getty@tty1
 	systemctl enable bootsplash localbrowser
-else
-	config=$( sed '/hdmi_force_hotplug/ d' <<< $config )
 fi
 # accesspoint
 sed -i -E -e 's/(Passphrase=).*/\1raudioap/
