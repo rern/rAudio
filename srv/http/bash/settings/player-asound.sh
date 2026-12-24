@@ -56,7 +56,7 @@ if [[ -e $dirsystem/camilladsp ]] && $dirsettings/camilla-conf.sh; then
 	if grep -q device: hw:Loopback "$file_config"; then
 		modprobe snd_aloop
 		for i in {0..3}; do
-			lsmod | grep -q snd_aloop && break || sleep 1
+			[[ -d /sys/module/snd_aloop ]] && break || sleep 1
 		done
 	fi
 	channels=$( getVar capture.channels "$file_config" )

@@ -20,7 +20,7 @@ snapclientEnable() {
 	[[ -e $dirmpdconf/snapserver.conf ]] && touch $dirsystem/snapclientserver
 }
 wlanDisable() {
-	lsmod | grep -q brcmfmac && $dirsettings/system.sh wlan$'\n'OFF
+	[[ -d /sys/module/brcmfmac ]] && $dirsettings/system.sh wlan$'\n'OFF
 }
 
 case $CMD in

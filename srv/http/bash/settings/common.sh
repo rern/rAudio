@@ -361,6 +361,6 @@ usbMaxCurrent() {
 }
 wlanOnboardDisable() {
 	local mod
-	lsmod | grep -q brcmfmac_cyw && mod=cyw || mod=wcc
+	[[ -d /sys/module/brcmfmac_cyw ]] && mod=cyw || mod=wcc
 	rmmod brcmfmac_$mod brcmfmac &> /dev/null
 }

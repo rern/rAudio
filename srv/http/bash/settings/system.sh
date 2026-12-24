@@ -368,7 +368,7 @@ vuled )
 	;;
 wlan )
 	if [[ $ON ]]; then
-		! lsmod | grep -q -m1 brcmfmac && modprobe brcmfmac
+		[[ ! -d /sys/module/brcmfmac ]] && modprobe brcmfmac
 		ip link set wlan0 up
 		echo wlan0 > $dirshm/wlan
 		iw wlan0 set power_save off

@@ -73,7 +73,7 @@ fi
 
 mkdirRW $dirshm/online
 echo mpd > $dirshm/player
-lsmod | grep -q -m1 brcmfmac && touch $dirshm/onboardwlan
+[[ -d /sys/module/brcmfmac ]] && touch $dirshm/onboardwlan
 
 netctllist=$( netctl list )
 if [[ -e $dirsystem/ap ]]; then

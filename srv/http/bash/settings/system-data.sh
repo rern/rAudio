@@ -144,7 +144,7 @@ if [[ -e $dirshm/onboardwlan ]]; then
 	fi
 ##########
 	data+='
-, "wlan"           : '$( lsmod | grep -q -m1 brcmfmac && echo true )'
+, "wlan"           : '$( exists /sys/module/brcmfmac )'
 , "wlanconnected"  : '$( [[ $( ipAddress w ) ]] && echo true )'
 , "btconnected"    : '$btconnected
 fi
