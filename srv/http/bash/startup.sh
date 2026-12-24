@@ -50,7 +50,8 @@ fi
 # pre-configure <<<-----------------------------------------------------------
 if [[ -L /var/lib/alsa || ! -e /var/lib/alsa ]]; then
 	HARD_OFF=1
-	rm -f /var/lib/alsa
+	rm -rf /var/lib/alsa
+	mkdir /var/lib/alsa
 	alsactl store &> /dev/null
 	[[ $( getVar state /var/lib/mpd/mpdstate ) != stop ]] && sed -i 's/^state: .*/state: stop/' /var/lib/mpd/mpdstate
 fi
