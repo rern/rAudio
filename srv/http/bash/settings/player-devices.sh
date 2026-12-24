@@ -22,7 +22,7 @@
 outputdevice=$( getContent $dirsystem/audio-output )
 lines=$( sed -n -E '/^   *|Loopback/! {
 			s/^ |\[.*- //g; s/bcm2835/On-board/
-			s/vc4-hdmi-/On-board HDMI /
+			s/vc4-hdmi-*/On-board HDMI /
 			p
 		}' /proc/asound/cards ) # N name_of_card
 while read line; do
