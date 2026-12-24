@@ -6,7 +6,7 @@ alias=r1
 
 # 20261222
 file=/etc/udev/rules.d/mouse.rules
-if ! grep -q KERNEL $file; then
+if [[ -e $file ]] && ! grep -q KERNEL $file; then
 	sed -i 's/ENV/KERNEL=="mouse[0-9]*", ENV/' $file
 	udevadm control --reload-rules
 fi
