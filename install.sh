@@ -4,7 +4,7 @@ alias=r1
 
 . /srv/http/bash/settings/addons.sh
 
-# 20261222
+# 20261226
 dir=/etc/udev/rules.d
 if ! grep -q ^TEST $dir/usbdac.rules; then
 	curl -LO --output-dir $dir "https://github.com/rern/rOS/raw/refs/heads/main$dir/{hdmi,mouse,usbdac}.rules"
@@ -183,8 +183,12 @@ fi
 # 20261222
 file=/boot/config.txt
 sed -i '/hdmi_force_hotplug/ d' $file
-if ! grep -qE 'dtparam=i2s=on|vc4-kms-v3d' $file; then
-	grep -q dtparam=audio=on $file && onoff=ON || onoff=OFF
+if ! grep -q vc4-kms-v3d $file; then
+	if grep -q dtparam=i2s=on $file; then
+		onoff=OFF
+	else
+		grep -q dtparam=audio=on $file && onoff=ON || onoff=OFF
+	fi
 	$dirsettings/system.sh "audio
 $onoff"
 fi
