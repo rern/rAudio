@@ -299,6 +299,9 @@ svg.blink,
 	animation: blinkopaque 1.5s linear infinite;
 	text-shadow: none !important;
 }
+#loader.screenoff svg {
+	animation: none;
+}
 .dot  { animation: 1s infinite blinkopaque }
 .blink.local::before,
 .blink.local::after,

@@ -52,6 +52,10 @@ $( 'body' ).on( 'click', function( e ) {
 	if ( V.guide ) DISPLAY.guideHide();
 } );
 $( '#loader' ).on( 'click', function() {
+	if ( 'screenoff' in V ) {
+		delete V.screenoff;
+		$( this ).removeClass( 'screenoff' );
+	}
 	COMMON.loaderHide();
 } );
 $COVERART.on( 'load', function() {
@@ -167,9 +171,7 @@ $( '#settings' ).on( 'click', '.settings', function() {
 			location.href = 'settings.php?p=guide';
 			break;
 		case 'screenoff':
-			BASH( [ 'screenoff' ], state => {
-				if ( state === 'off' ) V.screenoff = true;
-			} );
+			BASH( [ 'screenoff' ] );
 			break;
 		case 'refresh-library':
 			if ( 'sd' in C ) {
@@ -436,11 +438,6 @@ $( '#map-cover i' ).on( 'click', function( e ) {
 		$( '#info' ).removeClass( 'hide' );
 		clearTimeout( V.volumebar );
 		VOLUME.barHide( 0 );
-		return
-	}
-	
-	if ( 'screenoff' in V ) {
-		delete V.screenoff;
 		return
 	}
 	

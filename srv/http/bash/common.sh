@@ -765,5 +765,5 @@ xExportEnv() {
 		onoff=$1
 	fi
 	xset dpms force $onoff
-	echo $onoff
+	[[ $onoff == off ]] && pushData screenoff '{ "off": true }'
 }

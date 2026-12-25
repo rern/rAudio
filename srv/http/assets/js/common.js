@@ -135,6 +135,14 @@ W             = {  // from websocket.py (server)
 			  , data.online ? 9000 : -1
 		);
 	}
+	, screenoff : () => {
+		if ( V.localhost ) {
+			V.screenoff = true;
+			$( '#loader' )
+				.removeClass( 'hide' )
+				.addClass( 'screenoff' );
+		}
+	}
 	, volume    : data => {
 		if ( V.local || V.animate || V.drag || V.volume || ! ( 'set' in VOLUME ) ) return
 
