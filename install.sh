@@ -10,6 +10,15 @@ if [[ -e $file ]] && ! grep -q KERNEL $file; then
 	sed -i 's/ENV/KERNEL=="mouse[0-9]*", ENV/' $file
 	udevadm control --reload-rules
 fi
+file=/etc/udev/rules.d/hdmi.rules
+if [[ ! -e $file ]]; then
+	echo 'ACTION=="change", \
+SUBSYSTEM=="drm", \
+ENV{HOTPLUG}=="1", \
+TEST=="/dev/shm/startup", \
+RUN+="/srv/http/bash/settings/player-conf.sh"' > $file
+	udevadm control --reload-rules
+fi
 
 if [[ -e /bin/firefox && ! -e /bin/xdotool ]]; then
 	packages+=' xdotool'
