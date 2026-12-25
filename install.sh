@@ -5,18 +5,9 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261222
-file=/etc/udev/rules.d/mouse.rules
-if [[ -e $file ]] && ! grep -q KERNEL $file; then
-	sed -i 's/ENV/KERNEL=="mouse[0-9]*", ENV/' $file
-	udevadm control --reload-rules
-fi
-file=/etc/udev/rules.d/hdmi.rules
-if [[ ! -e $file ]]; then
-	echo 'ACTION=="change", \
-SUBSYSTEM=="drm", \
-ENV{HOTPLUG}=="1", \
-TEST=="/dev/shm/startup", \
-RUN+="/srv/http/bash/settings/player-conf.sh"' > $file
+dir=/etc/udev/rules.d
+if ! grep -q ^TEST $dir/usbdac.rules; then
+	curl -LO --output-dir $dir "https://github.com/rern/rOS/raw/refs/heads/main$dir/{hdmi,mouse,usbdac}.rules"
 	udevadm control --reload-rules
 fi
 
