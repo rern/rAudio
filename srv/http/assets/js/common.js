@@ -1907,6 +1907,13 @@ $( '#debug' ).on( 'click', function() {
 		} );
 	} );
 } );
+$( '#loader' ).on( 'click', function() {
+	if ( 'screenoff' in V ) {
+		delete V.screenoff;
+		$( this ).removeClass( 'screenoff' );
+	}
+	COMMON.loaderHide();
+} );
 $( '#banner' ).on( 'click', BANNER_HIDE );
 $( '.pagerefresh' ).press( () => location.reload() );
 // select ---------------------------------------------------------------------------------------------

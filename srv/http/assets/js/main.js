@@ -51,13 +51,6 @@ $( 'body' ).on( 'click', function( e ) {
 	if ( ! V.local && $( '.pl-remove' ).length && ! $target.hasClass( 'pl-remove' ) ) $( '.pl-remove' ).remove();
 	if ( V.guide ) DISPLAY.guideHide();
 } );
-$( '#loader' ).on( 'click', function() {
-	if ( 'screenoff' in V ) {
-		delete V.screenoff;
-		$( this ).removeClass( 'screenoff' );
-	}
-	COMMON.loaderHide();
-} );
 $COVERART.on( 'load', function() {
 	$( '#divcover .cover-save' ).remove();
 	if ( ! S.webradio && S.player === 'mpd' && S.coverart.startsWith( '/data/shm/online' ) ) {
