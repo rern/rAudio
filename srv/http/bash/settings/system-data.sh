@@ -118,7 +118,7 @@ fi
 data+='
 , "audio"          : '$( grep -q -m1 ^dtparam=audio=on /boot/config.txt && echo true )'
 , "audioaplayname" : "'$audioaplayname'"
-, "audiocards"     : '$( aplay -l 2> /dev/null | grep ^card | grep -Evq 'bcm2835|vc4-hdmi|Loopback' && echo true )'
+, "audiocards"     : '$( [[ $( awk '/]:/ && !/bcm2835|vc4-hdmi|Loopback/' /proc/asound/cards ) ]] && echo true )'
 , "audiooutput"    : "'$audiooutput'"
 , "formatting"     : '$formatting'
 , "hostname"       : "'$( hostname )'"
