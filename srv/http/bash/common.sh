@@ -759,11 +759,11 @@ xExportEnv() {
 	[[ ! $1 ]] && return
 #...............................................................................
 	if [[ $1 == toggle ]]; then
-		xset q | grep -m1 -q 'Monitor is On' && onoff=off || onoff=on
-		echo Screen $onoff
+		xset q | grep -m1 -q 'Monitor is On' && state=off || state=on
+		echo Screen $state
 	else
-		onoff=$1
+		state=$1
 	fi
-	xset dpms force $onoff
-	[[ $onoff == off ]] && pushData screenoff '{ "off": true }'
+	xset dpms force $state
+	pushData screenoff '{ "state": "'$state'" }'
 }

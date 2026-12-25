@@ -71,7 +71,7 @@ W             = {  // from websocket.py (server)
 			$( 'body' ).children().not( '#banner, #loader' ).remove();
 			setTimeout( () => {
 				$( '#banner' ).remove();
-				$( '#loader svg' ).css( 'animation', 'unset' );
+				$( '#loader' ).addClass( 'screenoff' );
 			}, data.delay );
 		} else { // reconnect after reboot
 			setTimeout( WEBSOCKET.connect, data.delay );
@@ -135,12 +135,15 @@ W             = {  // from websocket.py (server)
 			  , data.online ? 9000 : -1
 		);
 	}
-	, screenoff : () => {
-		if ( V.localhost ) {
-			V.screenoff = true;
+	, screenoff : data => {
+		if ( ! V.localhost ) return
+		
+		if ( data.state === 'off' ) {
 			$( '#loader' )
 				.removeClass( 'hide' )
 				.addClass( 'screenoff' );
+		} else {
+			$( '#loader' ).trigger( 'click' );
 		}
 	}
 	, volume    : data => {
@@ -1908,10 +1911,7 @@ $( '#debug' ).on( 'click', function() {
 	} );
 } );
 $( '#loader' ).on( 'click', function() {
-	if ( 'screenoff' in V ) {
-		delete V.screenoff;
-		$( this ).removeClass( 'screenoff' );
-	}
+	$( this ).removeClass( 'screenoff' );
 	COMMON.loaderHide();
 } );
 $( '#banner' ).on( 'click', BANNER_HIDE );
