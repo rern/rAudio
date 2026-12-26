@@ -148,7 +148,7 @@ fi
 [[ -e /boot/startup.sh ]] && /boot/startup.sh
 
 udevil clean
-[[ $( ls /dev/sd* ) ]] && usbVendorModel > $dirshm/usbvendormodel
+compgen -G /dev/sd* > /dev/null && usbVendorModel > $dirshm/usbvendormodel
 [[ -e /sys/class/block/sr0 ]] && cdVendorModel > $dirshm/cdvendermodel
 
 if [[ ! -e $diraddons/update ]] && ipOnline 8.8.8.8; then
