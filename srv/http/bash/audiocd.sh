@@ -4,16 +4,11 @@
 
 . /srv/http/bash/common.sh
 
-notifyCD() {
-	notify 'audiocd blink' 'Audio CD' "$1" -1
-}
-
-# --------------------------------------------------------------------
 if [[ $1 == on ]]; then
 	touch $dirshm/audiocd
 	ln -s $dirmpdconf/{conf/,}cdio.conf
 	systemctl restart mpd
-	notify audiocd 'CD Drive' On
+	[[ -e $dirshm/startup ]] && notify audiocd 'CD Drive' On
 	pushRefresh player
 	exit
 # --------------------------------------------------------------------
@@ -41,7 +36,7 @@ mpc playlist | grep -q ^cdda && exit # debounce udev change
 ready=$( timeout 0.1 cd-paranoia -Q 2>&1 )
 grep -q '^++ WARN: .* No medium found' <<< $ready && exit
 # --------------------------------------------------------------------
-notifyCD 'Fetch data ...'
+[[ -e $dirshm/startup ]] && notify 'audiocd blink' 'Audio CD' 'Fetch data ...' -1
 
 ! statePlay && trackcd=$(( $( mpc status %length% ) + 1 ))
 trackL=$( audiocd-meta -t )

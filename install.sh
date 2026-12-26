@@ -5,10 +5,14 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261226
-dir=/etc/udev/rules.d
-if ! grep -q ^TEST $dir/usbdac.rules; then
-	curl -LO --output-dir $dir "https://github.com/rern/rOS/raw/refs/heads/main$dir/{hdmi,mouse,usbdac}.rules"
+if [[ -e /bin/ntfs-3g ]]; then
+	files=$( ls /etc/udev/rules.d | tr '\n' ',' )
+	curl -sLO --output-dir /etc/udev/rules.d "https://github.com/rern/rOS/raw/refs/heads/main/etc/udev/rules.d/{${files:0:-1}}"
 	udevadm control --reload-rules
+	udevadm trigger
+	pacman -R --noconfirm ntfs-3g
+	curl -sLo /etc/udevil/udevil.conf https://github.com/rern/rOS/raw/refs/heads/main/etc/udevil/udevil.conf
+	systemctl restart devmon@http
 fi
 
 if [[ -e /bin/firefox && ! -e /bin/xdotool ]]; then

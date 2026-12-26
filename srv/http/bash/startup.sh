@@ -59,10 +59,10 @@ mv /var/lib/alsa $dirshm # move to ram
 ln -s $dirshm/alsa /var/lib
 if [[ -e $dirsystem/bluetooth ]]; then
 	modprobe hci_uart
-	systemctl start bluetooth
 else
 	rmmod hci_uart &> /dev/null
 fi
+[[ $( rfkill list bluetooth ) ]] && systemctl start bluetooth
 [[ -e $dirsystem/soundprofile ]] && $dirsettings/system.sh soundprofileset
 dirbacklight=/sys/class/backlight/rpi_backlight
 if [[ -d $dirbacklight ]]; then
@@ -148,7 +148,7 @@ fi
 [[ -e /boot/startup.sh ]] && /boot/startup.sh
 
 udevil clean
-lsblk -no path,vendor,model | grep -v ' $' > $dirshm/lsblkusb
+usbVendorModel > $usbvendormodel
 if [[ ! -e $diraddons/update ]] && ipOnline 8.8.8.8; then
 	[[ $EXPAND ]] && timezoneAuto
 	data=$( curl -sL $https_addonslist )

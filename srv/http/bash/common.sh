@@ -591,6 +591,9 @@ urldecode() { # for webradio url to filename
 	: "${*//+/ }"
 	echo -e "${_//%/\\x}"
 }
+usbVendorModel() {
+	lsblk -no PATH,VENDOR,MODEL | grep -v '\s$'
+}
 volume() {
 	local diff type val values
 	[[ ! $CURRENT ]] && CURRENT=$( volume.value )

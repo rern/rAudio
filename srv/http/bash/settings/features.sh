@@ -97,14 +97,11 @@ login )
 	pushSubmenu lock $( [[ -e $dirsystem/login ]] && echo true || echo false )
 	;;
 mouse )
-	systemctl -q is-enabled localbrowser || exit
+	[[ -e $dirshm/mouse ]] || ! systemctl -q is-enabled localbrowser && exit
 #-------------------------------------------------------------------------------
-	(
-		flock -n 9 || exit
-#-------------------------------------------------------------------------------
-		systemctl restart --no-block bootsplash localbrowser
-		sleep 1
-	) 9> /tmp/mouse.lock
+	touch $dirshm/mouse
+	systemctl restart bootsplash localbrowser
+	rm -f $dirshm/mouse
 	;;
 multiraudio )
 	enableFlagSet

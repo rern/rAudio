@@ -119,6 +119,3 @@ soundProfile() {
 		ip link set $lan txqueuelen $txqueuelen
 	fi
 }
-usbVendorModel() {
-	lsblk -no PATH,VENDOR,MODEL | grep -v '\s$'
-}

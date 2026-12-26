@@ -24,13 +24,15 @@ bluetooth )
 forget | mount | unmount )
 	[[ $CMD != mount ]] && systemctl restart mpd
 	dir=${MOUNTPOINT:9:3}
+	fstype=$( lsblk -no FSTYPE $SOURCE )
+	[[ $fstype == ntfs ]] && fstype+=3
 	if [[ $CMD == mount ]]; then
 		if [[ $dir == USB ]]; then
-			udevil mount $SOURCE
+			udevil mount -t $fstype $SOURCE
 		elif [[ $dir == NAS ]]; then
-			mount "$MOUNTPOINT"
+			mount -t $fstype "$MOUNTPOINT"
 		else # nvme / sata
-			fstabSet $MOUNTPOINT "$SOURCE  $MOUNTPOINT  ext4 defaults,noatime  0  0"
+			fstabSet $MOUNTPOINT "$SOURCE  $MOUNTPOINT  $fstype  defaults,noatime  0  0"
 			! grep -q "^$SOURCE" /etc/fstab && exit
 # --------------------------------------------------------------------
 			echo "\
@@ -339,7 +341,7 @@ usbadd ) # /etc/udev/rules.d/usbstorage.rules
 	fi
 	;;
 usbmount | usbremove ) # for /etc/conf.d/devmon - devmon@http.service, ntfs.rules | usbstorage.rules
-	[[ ! -e $dirshm/startup || -e $dirshm/audiocd ]] && exit
+	[[ -e $dirshm/audiocd ]] && exit
 # --------------------------------------------------------------------
 	if [[ $CMD == usbmount ]]; then # debounce ntfs
 		sdx=$( dmesgDev )

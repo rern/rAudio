@@ -134,7 +134,7 @@ usbwifi* ) # from usbwifi.rules
 
 esac
 
-if [[ $CMD == usb* && -e $dirshm/startup ]]; then
+if [[ $CMD == usb* ]]; then
 	icon=$( sed -E 's/^usb|on|off//g' <<< $CMD )
 	[[ $icon == b* ]] && type=Bluetooth || type=Wi-Fi
 	[[ ${CMD: -2} == on ]] && msg=Ready || msg=Removed
