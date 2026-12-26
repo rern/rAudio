@@ -44,9 +44,7 @@ mixer=
 mixertype=' > $dirshm/output
 	pushData display '{ "volumenone": true }'
 fi
-echo 000
 . $dirsettings/player-asound.sh # >>>>>>>>>>>>>>> $BT_SINK, $CAMILLADSP, $EQUALIZER
-echo 111
 if [[ $CAMILLADSP ]]; then
 	systemctl -q is-active camilladsp && ACTIVE=1
 	systemctl restart camilladsp
@@ -153,7 +151,6 @@ if [[ -e $dirsystem/mpd_oled || -e $dirsystem/vuled || -e $dirsystem/vumeter ||
 		( ! $AUDIOOUTPUT && ! $BT_ONLY && ! $CAMILLADSP && ! -e $dirsystem/snapclientserver ) ]]; then
 	ln -sf $dirmpdconf/{conf/,}fifo.conf
 fi
-echo 222
 ### mpd restart ##########################################################################
 killProcess cmdlist
 systemctl restart mpd
