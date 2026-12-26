@@ -30,10 +30,10 @@ if [[ $1 == eject || $1 == ejecticonclick || $1 == off ]]; then # eject/off : re
 		pushRefresh player
 		notify audiocd $( getContent $dirshm/cdvendermodel 'CD Drive' ) Off
 	else
+		audioCDplClear
 		[[ $1 == ejecticonclick ]] && eject
 		touch $dirshm/eject
 		( sleep 3 && rm -f $dirshm/eject ) &
-		audioCDplClear
 	fi
 	pushStatus
 	exit
