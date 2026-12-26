@@ -149,7 +149,7 @@ fi
 
 udevil clean
 compgen -G /dev/sd* > /dev/null && usbVendorModel > $dirshm/usbvendormodel
-[[ -e /sys/class/block/sr0 ]] && cdVendorModel > $dirshm/cdvendermodel
+compgen -G /dev/sr* > /dev/null && cdVendorModel > $dirshm/cdvendermodel
 
 if [[ ! -e $diraddons/update ]] && ipOnline 8.8.8.8; then
 	[[ $EXPAND ]] && timezoneAuto
