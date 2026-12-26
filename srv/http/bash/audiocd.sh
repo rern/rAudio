@@ -16,6 +16,10 @@ if [[ $1 == on ]]; then
 	pushRefresh player
 	exit
 # --------------------------------------------------------------------
+elif [[ $1 == notaudiocd ]]; then
+	notify audiocd Disk 'Not audio CD' 6000
+	exit
+# --------------------------------------------------------------------
 fi
 if [[ $1 == eject || $1 == ejecticonclick || $1 == off ]]; then # eject/off : remove tracks from playlist
 	if [[ $1 == off ]]; then
