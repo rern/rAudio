@@ -125,7 +125,7 @@ usbbluetooth* ) # from usbbluetooth.rules
 	if [[ $CMD == *on ]]; then
 		systemctl start bluetooth
 	else
-		! [[ $( rfkill list bluetooth ) ]] && systemctl stop bluetooth
+		[[ ! $( rfkill list bluetooth ) ]] && systemctl stop bluetooth
 	fi
 	;;
 usbwifi* ) # from usbwifi.rules
