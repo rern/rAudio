@@ -6,11 +6,11 @@ alias=r1
 
 # 20261226
 dir=/etc/udev/rules.d
-if [[ -e $dir/ntfs.rules ]]; then
-	rm -f $dir/{ntfs,usbstorage}.rules
+if [[ -e $dir/cdrom.rules ]]; then
+	rm -f $dir/{cdrom,ntfs,usbstorage}.rules
 	files=$( ls $dir | tr '\n' ',' )
-	files+='80-ntfs.rules,99-usbstorage.rules'
-	curl -sLO --output-dir $dir "https://github.com/rern/rOS/raw/refs/heads/main$dir/{$files}"
+	files+="${files//.rules},80-ntfs,99-cdrom,99-usbstorage"
+	curl -sLO --output-dir $dir "https://github.com/rern/rOS/raw/refs/heads/main$dir/{$files}.rules"
 	udevadm control --reload-rules
 	udevadm trigger
 	pacman -R --noconfirm ntfs-3g
