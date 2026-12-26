@@ -8,7 +8,11 @@ if [[ $1 == on ]]; then
 	touch $dirshm/audiocd
 	ln -s $dirmpdconf/{conf/,}cdio.conf
 	systemctl restart mpd
-	[[ -e $dirshm/startup ]] && notify audiocd 'CD Drive' On
+	if [[ -e $dirshm/startup ]]; then
+		vm=$( cdVendorModel )
+		notify audiocd "$v_m" On
+		echo $v_m > $dirshm/cdvendermodel
+	fi
 	pushRefresh player
 	exit
 # --------------------------------------------------------------------
@@ -20,7 +24,7 @@ if [[ $1 == eject || $1 == ejecticonclick || $1 == off ]]; then # eject/off : re
 		systemctl restart mpd
 		( sleep 3 && rm -f $dirshm/audiocd ) &
 		pushRefresh player
-		notify audiocd 'CD Drive' Off
+		notify audiocd $( getContent $dirshm/cdvendermodel 'CD Drive' ) Off
 	else
 		[[ $1 == ejecticonclick ]] && eject
 		touch $dirshm/eject

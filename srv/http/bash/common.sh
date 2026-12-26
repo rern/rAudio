@@ -94,6 +94,18 @@ audioCDplClear() {
 		pushPlaylist
 	fi
 }
+cdVendorModel() {
+	local model vendor
+	read -r vendor < /sys/class/block/sr0/device/vendor
+	read -r model  < /sys/class/block/sr0/device/model
+	if [[ ! $vendor && ! $model ]]; then
+		echo 'CD drive'
+	elif [[ $vendor && $model ]]; then
+		echo $vendor - $model
+	else
+		echo $vendor$model
+	fi
+}
 color() {
 	filecss=/srv/http/assets/css/colors.css
 	css=$( < $filecss )

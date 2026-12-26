@@ -148,7 +148,9 @@ fi
 [[ -e /boot/startup.sh ]] && /boot/startup.sh
 
 udevil clean
-usbVendorModel > $usbvendormodel
+[[ $( ls /dev/sd* ) ]] && usbVendorModel > $dirshm/usbvendormodel
+[[ -e /sys/class/block/sr0 ]] && cdVendorModel > $dirshm/cdvendermodel
+
 if [[ ! -e $diraddons/update ]] && ipOnline 8.8.8.8; then
 	[[ $EXPAND ]] && timezoneAuto
 	data=$( curl -sL $https_addonslist )

@@ -198,7 +198,7 @@ $2"
 	fi
 }
 getContent() {
-	if [[ -e $1 ]]; then
+	if [[ -s $1 ]]; then
 		cat "$1"
 	elif [[ $2 ]]; then
 		echo $2
