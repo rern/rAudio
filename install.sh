@@ -7,9 +7,8 @@ alias=r1
 # 20261226
 dir=/etc/udev/rules.d
 if [[ -e $dir/cdrom.rules ]]; then
-	rm -f $dir/{cdrom,ntfs,usbstorage}.rules
-	files=$( ls $dir | tr '\n' ',' )
-	files+="${files//.rules}80-ntfs,99-cdrom,99-usbstorage"
+	rm -f $dir/*
+	files=80-ntfs,99-cdrom,99-usbstorage,bluetooth,hdmi,mouse,usbbluetooth,usbdac,usbwifi
 	curl -sLO --output-dir $dir "https://github.com/rern/rOS/raw/refs/heads/main$dir/{$files}.rules"
 	udevadm control --reload-rules
 	udevadm trigger
