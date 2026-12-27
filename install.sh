@@ -152,20 +152,9 @@ hash=$( sed -n '/^.hash/ {s/[^0-9]//g; p}' /srv/http/function.php )
 rm -rf /srv/http/assets/{css,js}
 
 getinstallzip
-
-if [[ -e /boot/kernel.img ]]; then
-	mv $dirbash/{status.armv6h,_status}
-	mv $dirbash/status{.sh,}
-	[[ ! -d /opt/armv6-new  ]] && curl -sL https://github.com/rern/rAudio-status/raw/main/rpi_zero/lib.tar.xz | bsdtar xpf - -C /
-else
-	if [[ -e /boot/kernel8.img ]]; then
-		mv $dirbash/status{.aarch64,}
-	else
-		mv $dirbash/status{.armv7h,}
-	fi
-	rm $dirbash/status.sh
-fi
-rm $dirbash/status.a*
+arch=$( uname -m )
+mv $dirbash/status{.$arch,}
+rm $dirbash/status.*
 
 . $dirbash/common.sh
 
