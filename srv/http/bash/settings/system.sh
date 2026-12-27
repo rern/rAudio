@@ -22,7 +22,6 @@ bluetooth )
 	bluetooth
 	;;
 forget | mount | unmount )
-	[[ $CMD != mount ]] && systemctl restart mpd
 	dir=${MOUNTPOINT:9:3}
 	fstype=$( lsblk -no FSTYPE $SOURCE )
 	[[ $fstype == ntfs ]] && fstype+=3
