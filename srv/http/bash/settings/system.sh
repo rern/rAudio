@@ -21,7 +21,7 @@ audio )
 bluetooth )
 	bluetooth
 	;;
-forget | mount | unmount )
+forget | mount | unmount ) # from js context menu
 	dir=${MOUNTPOINT:9:3}
 	fstype=$( lsblk -no FSTYPE $SOURCE )
 	[[ $fstype == ntfs ]] && fstype+=3
@@ -339,7 +339,7 @@ usbadd ) # /etc/udev/rules.d/usbstorage.rules
 		pushStorage
 	fi
 	;;
-usbmount | usbremove ) # for /etc/conf.d/devmon - devmon@http.service, ntfs.rules | usbstorage.rules
+usbmount | usbremove ) # for 99-usbstorage.rules
 	[[ -e $dirshm/audiocd ]] && exit
 # --------------------------------------------------------------------
 	if [[ $CMD == usbmount ]]; then # debounce ntfs
