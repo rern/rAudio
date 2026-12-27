@@ -702,10 +702,10 @@ $( '.contextmenu a, .contextmenu .submenu' ).on( 'click', function() {
 				if ( ! [ 'date', 'genre' ].includes( V.mode ) ) V.target.splice( 1, 1 );
 			} else if ( mode !== 'lsmode' ) { // intermediat level
 				V.target = [ V.mode, '==', V.list.path ];
-			} else {                              // last list before track: mode + album || date/genre: mode + artist + album
+			} else {                          // last list before track: mode + album || date/genre: mode + artist + album
 				V.target = [
-					  [ V.mode, '==',          $( '#lib-path' ).text() ]
-					, [ 'base', V.list.path ]
+					  [ V.mode, '==', $( '#lib-path' ).text() ]
+					, [ 'base', '',   V.list.path ]
 				];
 			}
 		break
