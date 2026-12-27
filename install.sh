@@ -13,7 +13,8 @@ if [[ -e $dir/cdrom.rules ]]; then
 	udevadm control --reload-rules
 	udevadm trigger
 	pacman -R --noconfirm ntfs-3g
-	curl -sLo /etc/udevil/udevil.conf https://github.com/rern/rOS/raw/refs/heads/main/etc/udevil/udevil.conf
+	file=/etc/udevil/udevil.conf
+	curl -sLo $file https://github.com/rern/rOS/raw/refs/heads/main$file
 	systemctl restart devmon@http
 fi
 
