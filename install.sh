@@ -5,6 +5,10 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261226
+if [[ -e /boot/kernel.img ]]; then
+	! modinfo ntfs3 &> /dev/null && packages+=' linux-rpi-legacy'
+fi
+
 dir=/etc/udev/rules.d
 if [[ -e $dir/cdrom.rules ]]; then
 	rm -f $dir/*
