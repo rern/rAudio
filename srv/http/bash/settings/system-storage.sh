@@ -44,10 +44,10 @@ fi
 if [[ $lines ]]; then
 	while read source; do
 		grep -q ^$source /etc/fstab && continue                 # not in fstab
-		[[ ! $( blkid -o value -s TYPE $source ) ]] && continue # no fs - unformatted
+		[[ ! $( lsblk -dno FSTYPE $source ) ]] && continue # no fs - unformatted
 		
-		mountpoint=$( df -l --output=target $source | tail -n 1 )
-		if [[ $mountpoint != /dev ]]; then
+		mountpoint=$( findmnt -n -o TARGET $source )
+		if [[ $mountpoint ]]; then
 			mounted=true
 		else
 			mounted=false

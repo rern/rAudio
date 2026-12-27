@@ -324,38 +324,18 @@ timezone )
 	fi
 	pushRefresh
 	;;
-usbadd ) # /etc/udev/rules.d/usbstorage.rules
+usbadd | usbremove ) # for /etc/conf.d/devmon, 99-usbstorage.rules(unformatted drive)
 	v_m=$( usbVendorModel )
-	sdx=$( dmesgDev )
-	name=$( sed '/^.dev.'$sdx'/ s/^[^ ]* *//' <<< $v_m )
-	notify usb "$name" Ready
-	if [[ ! $( partprobe -ds /dev/$sdx ) ]]; then
-		UNPARTITIONED=1
-	else
-		[[ ! $( blkid -o value -s TYPE /dev/${sdx}1 ) ]] && UNFORMATTED=1 # no fs
-	fi
-	if [[ $UNPARTITIONED || $UNFORMATTED ]]; then
-		echo "$v_m" > $dirshm/usbvendormodel
-		pushStorage
-	fi
-	;;
-usbmount | usbremove ) # for 99-usbstorage.rules
-	[[ -e $dirshm/audiocd ]] && exit
-# --------------------------------------------------------------------
-	if [[ $CMD == usbmount ]]; then # debounce ntfs
+	if [[ $CMD == usbadd ]]; then
 		sdx=$( dmesgDev )
-		[[ $( df -H --output=used /dev/${sdx}1 | grep -v Used | tr -d ' ' ) == 0 ]] && exit
-# --------------------------------------------------------------------
-	fi
-	if [[ $CMD == usbremove ]]; then
+		name=$( sed '/^.dev.'$sdx'/ s/^[^ ]* *//' <<< $v_m )
+		notify usb "$name" Ready
+	else
 		usbvendormodel=$dirshm/usbvendormodel
-		v_m=$( usbVendorModel )
 		name=$( diff $dirshm/usbvendormodel <( echo "$v_m" ) | sed -n '/^</ {s/^< [^ ]* *//;p}' )
 		notify usb "$name" Removed # ready - by usbadd
-		echo "$v_m" > $dirshm/usbvendormodel
-	else
-		usbVendorModel > $dirshm/usbvendormodel
 	fi
+	echo "$v_m" > $dirshm/usbvendormodel
 	pushStorage
 	pushDirCounts usb
 	;;

@@ -12,9 +12,9 @@ if [[ -e $dir/cdrom.rules ]]; then
 	curl -sLO --output-dir $dir "https://github.com/rern/rOS/raw/refs/heads/main$dir/{$files}.rules"
 	udevadm control --reload-rules
 	udevadm trigger
-	pacman -R --noconfirm ntfs-3g
-	file=/etc/udevil/udevil.conf
-	curl -sLo $file https://github.com/rern/rOS/raw/refs/heads/main$file
+	for file in /etc/conf.d/devmon /etc/udevil/udevil.conf; do
+		curl -sLo $file https://github.com/rern/rOS/raw/refs/heads/main$file
+	done
 	systemctl restart devmon@http
 fi
 
