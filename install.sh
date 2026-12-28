@@ -189,7 +189,7 @@ if ! grep -q vc4-kms-v3d $file; then
 	if grep -q dtparam=i2s=on $file; then
 		onoff=OFF
 	else
-		grep -q dtparam=audio=on $file && onoff= || onoff=OFF
+		grep -q dtparam=audio=on $file && onoff=ON || onoff=OFF
 	fi
 	$dirsettings/system.sh "audio
 $onoff"
