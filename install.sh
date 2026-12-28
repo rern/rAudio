@@ -5,6 +5,8 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261226
+rm -f /etc/pacman .d/hooks/90-systemd-update.hook
+
 if [[ -e /boot/kernel.img ]]; then
 	! modinfo ntfs3 &> /dev/null && packages+=' linux-rpi-legacy'
 fi
@@ -193,7 +195,7 @@ if ! grep -q vc4-kms-v3d $file; then
 $onoff"
 fi
 
-if [[ $LOCALBROWSER ]]; then
+if [[ $LOCALBROWSER ]] && ! grep -q ^tmpfs /etc/fstab; then
 	fstab="\
 $( < /etc/fstab )
 tmpfs /root/.config/mozilla tmpfs defaults,noatime,mode=0700,size=64M 0 0
