@@ -18,26 +18,10 @@ $( cat $dirmpd/albumignore )
 "
 	;;
 audio )
-	status="\
+	echo "\
 <bll># aplay -l | grep -E 'bcm2835|vc4-hdmi'</bll>
 $( aplay -l | grep -E 'bcm2835|vc4-hdmi' || echo '(On-board audio not found)' )
 "
-	hdmi=$( ls /sys/class/drm/card*-HDMI-A-*/status 2> /dev/null ) # connect state only, not with audio or not
-	if [[ $hdmi ]]; then
-		if (( $( wc -l <<< $hdmi ) == 1 )); then
-			status+="
-<bll># cat $hdmi</bll>
-HDMI: $( cat $hdmi )"
-		else
-			status+="
-<bll># cat /sys/class/drm/card*-HDMI-A-*/status</bll>"
-			for file in $hdmi; do
-				status+="
-HDMI ${file: -8:1}: $( cat $file )"
-			done
-		fi
-	fi
-	echo "$status"
 	;;
 bluetooth )
 	statusCmd 'rfkill list bluetooth'
@@ -151,10 +135,16 @@ nonutf8 )
 	cat $dirmpd/nonutf8
 	;;
 output )
-	statusCmd 'aplay -l | grep ^card'
-	[[ -e $dirshm/sink ]] && echo && statusCmd 'bluealsa-aplay -L'
-	echo
-	statusCmd 'cat /etc/asound.conf'
+	status="\
+$( statusCmd 'aplay -l | grep ^card' )
+"
+	[[ -e $dirshm/sink ]] && status+="
+$( statusCmd 'bluealsa-aplay -L' )
+"
+	status+="
+$( statusCmd 'cat /etc/asound.conf' )
+"
+	echo "$status"
 	;;
 status )
 	filebootlog=/tmp/bootlog

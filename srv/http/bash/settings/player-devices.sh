@@ -20,14 +20,33 @@
 #>hwaddress=hw:1,0 # or hw:Headphones:0
 
 outputdevice=$( getContent $dirsystem/audio-output )
-lines=$( sed -n -E '/^   *|Loopback/! {s/^ |\[.*- //g; s/vc4-hdmi-*/vc4hdmi/; p}' /proc/asound/cards ) # N name_of_card
-while read hdmi; do # verify hdmi device with audio
-	! grep -q '^eld_valid *1' /proc/asound/$hdmi/eld* && lines=$( grep -v $hdmi <<< $lines )
-done < <( grep vc4hdmi <<< $lines | cut -d' ' -f2 )
-lines=$( sed 's/bcm2835/On-board/; s/vc4hdmi/HDMI/' <<< $lines )
+lines=$( awk -v output="$outputdevice" '
+			/^[[:space:]]*[0-9]+[[:space:]]+\[/ && !/Loopback/ {
+				match($0, /^[[:space:]]*([0-9]+)[[:space:]]+\[[^]]+\]:.* - [[:space:]]*(.+)$/, m)
+				card = m[1]; name = m[2]
+				sub(/[[:space:]]+$/, "", name)
+				cards[++count] = card
+				names[count] = name
+				if (name ~ /^vc4-hdmi/) hdmi_count++
+			}
+			END {
+				for (i = 1; i <= count; i++) {
+					name = names[i]
+					if (name ~ /^vc4-hdmi/) {
+						sub(/^vc4-hdmi-?/, "", name)
+						port = (name == "" ? 1 : name + 1)
+						name = (hdmi_count == 1) ? "HDMI" : "HDMI " port
+					} else if (name ~ /^bcm2835/) {
+						gsub(/bcm2835/, "On-board", name)
+					} else {
+						name = output
+					}
+					printf "%s %s\n", cards[i], name
+				}
+			}' /proc/asound/cards ) # N name_of_card
 while read line; do
 	CARD=${line:0:1}
-	[[ $line != *On-board* && $outputdevice ]] && NAME=$outputdevice || NAME=${line:2} # last card - not on-board
+	NAME=${line:2}
 	file_usbmixer=/proc/asound/card$CARD/usbmixer
 	if [[ -e $file_usbmixer ]]; then
 		usbmixer=$( sed -n -E '/^Card/ {s/^Card: | at .*//g; p}' $file_usbmixer )
@@ -42,7 +61,6 @@ while read line; do
 	lastword=$( awk '{print $NF}' <<< $NAME )
 	[[ $lastword == *-* && $lastword =~ ^[a-z0-9-]+$ ]] && NAME=$( sed 's/ [^ ]*$//' <<< $NAME )
 	card_name+="$CARD^$NAME"$'\n'
-	LISTDEVICE+=', "'$NAME'": "hw:'$CARD'"'
 done <<< $lines
 
 if [[ $usbcard ]]; then
@@ -100,6 +118,11 @@ name="$NAME"
 mixer="$MIXER"
 mixertype=$MIXERTYPE
 EOF
-echo "{ ${LISTDEVICE:1} }" > $dirshm/devices
 file=$dirsystem/mixernone
 [[ $MIXERTYPE == none || ( ! $MIXER && -e $dirsystem/camilladsp ) ]] && touch $file || rm -f $file
+devices=$( awk 'NF {
+					card = $1
+					sub(/^[0-9]+[[:space:]]+/, "")
+					printf ", \"%s\": \"hw:%s\"\n", $0, card
+				}' <<< $lines )
+echo "{ ${devices:1} }" > $dirshm/devices
