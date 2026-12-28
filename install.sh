@@ -4,7 +4,7 @@ alias=r1
 
 . /srv/http/bash/settings/addons.sh
 
-# 20261226
+# 20261229
 rm -f /etc/pacman .d/hooks/90-systemd-update.hook
 
 if [[ -e /boot/kernel.img ]]; then
@@ -182,14 +182,14 @@ fi
 
 [[ -e /bin/vapoursynth ]] && pacman -Rdd --noconfirm vapoursynth # fix: armv7h terminal error on open
 
-# 20261222
+# 20261229
 file=/boot/config.txt
 sed -i '/hdmi_force_hotplug/ d' $file
 if ! grep -q vc4-kms-v3d $file; then
 	if grep -q dtparam=i2s=on $file; then
 		onoff=OFF
 	else
-		grep -q dtparam=audio=on $file && onoff=ON || onoff=OFF
+		grep -q dtparam=audio=on $file && onoff= || onoff=OFF
 	fi
 	$dirsettings/system.sh "audio
 $onoff"
