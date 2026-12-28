@@ -13,9 +13,16 @@ args2var "$1"
 case $CMD in
 
 audio )
-	enableFlagSet
 	config=$( grep -Ev "^dtparam=audio=|^dtoverlay=vc4-kms-v3d" $file_config )
-	config+=$( onboardAudio )
+	headphoneSet $ON
+	if [[ $ON ]]; then
+		config+='
+dtoverlay=vc4-kms-v3d
+dtparam=audio=on'
+	else
+		systemctl -q is-enabled localbrowser && config+='
+dtoverlay=vc4-kms-v3d,noaudio'
+	fi
 	configTxt
 	;;
 bluetooth )
@@ -107,8 +114,8 @@ force_eeprom_read=0"
 i2smodule )
 	prevaplayname=$( getContent $dirsystem/audio-aplayname )
 	cirrusconf=/etc/modprobe.d/cirrus.conf
+	headphoneSet
 	config=$( grep -Ev "gpio=25=op,dh|^dtparam=(i2s=on|audio=)|^dtoverlay=($prevaplayname|vc4-kms-v3d)" $file_config )
-	config+=$( onboardAudio )
 	if [[ $APLAYNAME ]]; then
 		config+="
 dtparam=i2s=on
@@ -147,29 +154,28 @@ mirror )
 	pushRefresh
 	;;
 monitor )
-	displayConfigClear
-	if [[ $MODEL == rpidisplay2 ]]; then
-		if [[ $ON ]]; then
-			sed -i "s/$/ $video/" $file_cmdline
-			echo "\
-hdmi_ignore_hotplug=1
-display_auto_detect=1
-dtoverlay=vc4-kms-v3d
-dtoverlay=vc4-kms-dsi-ili9881-5inch" >> $file_config
-		systemctl enable localbrowser
-		fi
-		configTxt
-		exit
-# --------------------------------------------------------------------
-	fi
+	fbcon='fbcon=map:10 fbcon=font:ProFont6x11'
+	video='vt.global_cursor_default=0 video=DSI-1:720x1280@60,rotate=180'
+	sed -i -E "s/ $fbcon| $video//g" $file_cmdline
+	config=$( grep -vE ':rotate=|display_auto_detect' $file_config )
 	if [[ $ON ]]; then
 		sed -i "1 s/$/ $fbcon/" $file_cmdline
-		. <( grep ^ROTATE $dirsystem/localbrowser.conf )
-		echo "\
-dtoverlay=$MODEL:rotate=$ROTATE" >> $file_config
-		calibrationconf=/etc/X11/xorg.conf.d/99-calibration.conf
-		[[ ! -e $calibrationconf ]] && cp /etc/X11/lcd0 $calibrationconf
-		systemctl enable localbrowser
+		! grep -q vc4-kms-v3d <<< $config && config+='
+dtoverlay=vc4-kms-v3d,noaudio'
+		if [[ $MODEL == rpidisplay2 ]]; then
+			sed -i "s/$/ $video/" $file_cmdline
+			config+='
+hdmi_ignore_hotplug=1
+display_auto_detect=1
+dtoverlay=vc4-kms-dsi-ili9881-5inch'
+		else
+			. <( grep ^ROTATE $dirsystem/localbrowser.conf )
+			config+="
+dtoverlay=$MODEL:rotate=$ROTATE"
+			calibrationconf=/etc/X11/xorg.conf.d/99-calibration.conf
+			[[ ! -e $calibrationconf ]] && cp /etc/X11/lcd0 $calibrationconf
+		fi
+		! systemctl -q is-enabled localbrowser && . $dirsettings/features-localbrowser.sh
 	fi
 	I2CSET=1
 	configTxt
@@ -181,8 +187,8 @@ mpd_oled )
 			SPI=1
 		else
 			I2C=1
-			baud=$( getVar baudrate /boot/config.txt )
-			[[ $baud != $BAUD ]] && sed -i -E 's/(baudrate=).*/\1'$BAUD'/' /boot/config.txt
+			baud=$( getVar baudrate $file_config )
+			[[ $baud != $BAUD ]] && sed -i -E 's/(baudrate=).*/\1'$BAUD'/' $file_config
 		fi
 		[[ $CHIP != 6 ]] && opts+="-o $CHIP"
 		[[ ! $SPECTRUM ]] && opts+=" -X"

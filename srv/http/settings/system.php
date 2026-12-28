@@ -117,11 +117,7 @@ $body        = [
 		, 'label'    => 'Audio'
 		, 'sub'      => 'aplay'
 		, 'status'   => true
-		, 'disabled' => 'No other audio devices available.'
-		, 'help'     => <<< EOF
- · For 3.5mm jack and HDMI audio output
- · Should not be disabled if there's no other DAC permanently installed.
-EOF
+		, 'help'     => 'For 3.5mm jack and HDMI audio output'
 	]
 	, [
 		  'id'       => 'bluetooth'

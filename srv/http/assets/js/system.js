@@ -968,7 +968,6 @@ function renderPage() {
 	} else {
 		$( '#divbluetooth' ).parent().addClass( 'hide' );
 	}
-	$( '#audio' ).toggleClass( 'disabled', ! S.audiocards );
 	var option = '<option></option><option selected>';
 	if ( $( '#i2smodule option' ).length > 2 ) {
 		UTIL.i2smodule.selected();

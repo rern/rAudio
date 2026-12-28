@@ -69,27 +69,18 @@ dtoverlay=gpio-shutdown,gpio_pin=17,active_low=0,gpio_pull=down'
 		[[ ! $( awk NF $dirshm/reboot ) ]] && rm -f $dirshm/reboot
 	fi
 }
-displayConfigClear() {
-	fbcon='fbcon=map:10 fbcon=font:ProFont6x11'
-	video='vt.global_cursor_default=0 video=DSI-1:720x1280@60,rotate=180'
-	sed -i -E "s/ $fbcon| $video//g" $file_cmdline
-	sed -i -E '/hdmi_.*_hotplug|:rotate=|display_auto_detect|dtoverlay=vc4-kms.*/ d' $file_config
-}
 dmesgDev() {
 	dmesg \
 		| tail \
 		| awk -F '[][]' '/ sd .* \[sd.] / {print $4}' \
 		| tail -n 1
 }
-onboardAudio() {
-	if [[ $ON ]]; then
-		echo "
-dtparam=audio=on
-dtoverlay=vc4-kms-v3d"
+headphoneSet() {
+	grep -q headphones $file_cmdline && HEADPHONE=1
+	if [[ $1 ]]; then
+		[[ ! $HEADPHONE ]] && sed -i 's/$/ snd_bcm2835.enable_headphones=1/' $file_cmdline
 	else
-		echo "
-dtparam=audio=off
-dtoverlay=vc4-kms-v3d,noaudio"
+		[[ $HEADPHONE ]] && sed -i 's/ snd_bcm2835.enable_headphones=1//' $file_cmdline
 	fi
 }
 pushStorage() {

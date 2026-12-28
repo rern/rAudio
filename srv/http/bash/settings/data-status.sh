@@ -20,20 +20,22 @@ $( cat $dirmpd/albumignore )
 audio )
 	status="\
 <bll># aplay -l | grep -E 'bcm2835|vc4-hdmi'</bll>
-$( aplay -l 2> /dev/null | grep -E 'bcm2835|vc4-hdmi' || echo '(No audio devices)' )
+$( aplay -l | grep -E 'bcm2835|vc4-hdmi' || echo '(On-board audio not found)' )
 "
-	hdmi=$( ls /sys/class/drm/card*-HDMI-A-*/status ) # connect state only, not with audio or not
-	if (( $( wc -l <<< $hdmi ) == 1 )); then
-		status+="
+	hdmi=$( ls /sys/class/drm/card*-HDMI-A-*/status 2> /dev/null ) # connect state only, not with audio or not
+	if [[ $hdmi ]]; then
+		if (( $( wc -l <<< $hdmi ) == 1 )); then
+			status+="
 <bll># cat $hdmi</bll>
 HDMI: $( cat $hdmi )"
-	else
-		status+="
-<bll># cat /sys/class/drm/card*-HDMI-A-*/status</bll>"
-		for file in $hdmi; do
+		else
 			status+="
+<bll># cat /sys/class/drm/card*-HDMI-A-*/status</bll>"
+			for file in $hdmi; do
+				status+="
 HDMI ${file: -8:1}: $( cat $file )"
-		done
+			done
+		fi
 	fi
 	echo "$status"
 	;;

@@ -1,5 +1,11 @@
 #!/bin/bash
 
+rebootSet() {
+	REBOOT=1
+	appendSortUnique $dirshm/reboot ', "localbrowser": "Browser"'
+	notify localbrowser Browser 'Reboot required.' 5000
+}
+
 if [[ $ON ]]; then
 	if ! grep -q -m1 '^tmpfs .*mozilla' /etc/fstab; then
 		mkdir -p /root/{.cache,.config}/mozilla
@@ -14,6 +20,10 @@ tmpfs /root/.cache/mozilla  tmpfs defaults,noatime,mode=0700,size=32M 0 0
 		sed -i -E 's/tty1.*/tty3 quiet loglevel=0 logo.nologo vt.global_cursor_default=0/' /boot/cmdline.txt
 		systemctl disable --now getty@tty1
 	fi
+	if ! grep -q vc4-kms-v3d /boot/config.txt; then
+		echo 'dtoverlay=vc4-kms-v3d,noaudio' >> /boot/config.txt
+		rebootSet
+	fi
 	! systemctl -q is-active localbrowser && RESTART=1
 	. $dirshm/localbrowser.conf
 	if [[ $ROTATE != $rotate ]]; then
@@ -22,10 +32,7 @@ tmpfs /root/.cache/mozilla  tmpfs defaults,noatime,mode=0700,size=32M 0 0
 		if grep -Eq 'waveshare|tft35a' $file_config; then # tft
 			sed -i -E '/waveshare|tft35a/ s/(rotate=).*/\1'$ROTATE'/' $file_config
 			cp -f /etc/X11/{lcd$ROTATE,xorg.conf.d/99-calibration.conf}
-			appendSortUnique $dirshm/reboot ', "localbrowser": "Browser"'
-			notify localbrowser Browser 'Reboot required.' 5000
-			exit
-# --------------------------------------------------------------------
+			[[ ! $REBOOT ]] && rebootSet
 		elif grep -q ili9881-5inch $file_config; then
 			ROTATE=$(( ROTATE + 180 ))
 			$(( $ROTATE >= 360 )) && ROTATE=$(( ROTATE - 360 ))
@@ -56,7 +63,7 @@ tmpfs /root/.cache/mozilla  tmpfs defaults,noatime,mode=0700,size=32M 0 0
 		[[ $SCREENOFF == 0 ]] && tf=false || tf=true
 		pushSubmenu screenoff $tf
 	fi
-	if [[ $RESTART ]]; then
+	if [[ ! $REBOOT && $RESTART ]]; then
 		systemctl restart bootsplash localbrowser &> /dev/null
 		systemctl enable bootsplash localbrowser
 		sleep 1
