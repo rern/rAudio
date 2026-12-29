@@ -40,7 +40,7 @@ devices=$( awk -v i2smodule="$i2smodule" '
 							device = "hw:" cards[i]
 							if (name ~ /^bcm2835/) {
 								gsub(/bcm2835/, "On-board", name)
-							} else if (drivers[i] != "USB-Audio" && i2s != "") {
+							} else if (drivers[i] != "USB-Audio" && i2smodule != "") {
 								name = i2smodule
 							}
 						}
