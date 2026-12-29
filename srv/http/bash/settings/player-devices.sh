@@ -58,9 +58,9 @@ while read card device name; do # 0 hw:0 On-board Headphones
 	NAME_DEVICE+=', "'$name'": "'$device'"'
 done <<< $devices
 if [[ $USBDAC_ON ]]; then # $USBDAC_ON from player-conf.sh - last card
-	read CARD DEVICE NAME < <( tail -n -1 <<< $devices )
+	read CARD DEVICE NAME < <( tail -n 1 <<< $devices )
 elif [[ ! $CARD ]]; then # 1st card
-	read CARD DEVICE NAME < <( head -n -1 <<< $devices )
+	read CARD DEVICE NAME < <( head -n 1 <<< $devices )
 fi
 amixer=$( amixer -c $CARD scontents )
 if [[ $amixer ]]; then
