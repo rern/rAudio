@@ -124,7 +124,7 @@ dtoverlay=$APLAYNAME"
 gpio=25=op,dh"
 		! grep -q gpio-shutdown $file_config && systemctl disable --now powerbutton
 		echo $APLAYNAME > $dirsystem/audio-aplayname
-		echo $OUTPUT > $dirsystem/audio-output
+		echo $OUTPUT | tee $dirsystem/{audio-output,i2smodule} > /dev/null
 		if [[ $APLAYNAME == cirrus-wm5102 ]]; then
 			[[ ! -e $cirrusconf ]] && echo softdep arizona-spi pre: arizona-ldo1 > $cirrusconf
 			echo $OUTPUTTYPE > $dirsystem/audio-wm5102
@@ -134,7 +134,7 @@ gpio=25=op,dh"
 			[[ $APLAYNAME == wm8960-soundcard ]] && I2CSET=1
 		fi
 	else
-		rm -f $dirsystem/audio-{aplayname,output} $cirrusconf
+		rm -f $dirsystem/audio-{aplayname,output} $dirsystem/i2smodule $cirrusconf
 	fi
 	configTxt
 	;;

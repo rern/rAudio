@@ -20,6 +20,7 @@
 #>hwaddress=hw:1,0 # or hw:Headphones:0
 
 outputdevice=$( getContent $dirsystem/audio-output )
+i2sdevice=$( getContent $dirsystem/i2smodule )
 while read -r CARD DEVICE NAME; do
 	file_usbmixer=/proc/asound/card$CARD/usbmixer
 	if [[ -e $file_usbmixer ]]; then
@@ -36,13 +37,13 @@ while read -r CARD DEVICE NAME; do
 	[[ $lastword == *-* && $lastword =~ ^[a-z0-9-]+$ ]] && NAME=$( sed 's/ [^ ]*$//' <<< $NAME )
 	card_name+="$CARD^$NAME"$'\n'
 	NAME_DEVICE+=', "'$NAME'": "'$DEVICE'"'
-done < <( awk -v output="$outputdevice" '
+done < <( awk -v i2s="$i2sdevice" '
 			/^[[:space:]]*[0-9]+[[:space:]]+\[/ && !/Loopback/ {
-				match($0, /^[[:space:]]*([0-9]+)[[:space:]]+\[[^]]+\]:.* - [[:space:]]*(.+)$/, m)
-				card = m[1]
-				name = m[2]
+				match($0, /^[[:space:]]*([0-9]+)[[:space:]]+\[[^]]+\]:[[:space:]]*([^[:space:]]+) - [[:space:]]*(.+)$/, m)
+				cards[++count] = m[1]
+				drivers[count] = m[2]
+				name = m[3]
 				sub(/[[:space:]]+$/, "", name)
-				cards[++count] = card
 				names[count] = name
 				if (name ~ /^vc4-hdmi/) hdmi_count++
 			}
@@ -58,8 +59,8 @@ done < <( awk -v output="$outputdevice" '
 						device = "hw:" cards[i]
 						if (name ~ /^bcm2835/) {
 							gsub(/bcm2835/, "On-board", name)
-						} else {
-							name = output
+						} else if (drivers[i] != "USB-Audio" && i2s != "") {
+							name = i2s
 						}
 					}
 					printf "%s %s %s\n", cards[i], device, name
