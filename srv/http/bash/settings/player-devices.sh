@@ -122,17 +122,16 @@ file=$dirsystem/mixernone
 [[ $MIXERTYPE == none || ( ! $MIXER && -e $dirsystem/camilladsp ) ]] && touch $file || rm -f $file
 
 
-devices=$( awk '{
-				card = $1
-				name = $0
-				sub(/^[0-9]+ +/, "", name)
-				if (name == "HDMI") {
-					device = "hdmi:CARD=vc4hdmi"
-				} else if (name ~ /^HDMI [0-9]+$/) {
-					device = "hdmi:CARD=vc4hdmi" ($NF - 1)
-				} else {
-					device = "hw:" card
-				}
-				printf ", \"%s\": \"%s\"\n", name, device
-			}' <<< $lines )
+devices=$( awk 'NF {
+					card = $1
+					name = $0
+					sub(/^[[:space:]]*[0-9]+[[:space:]]+/, "", name)
+					sub(/[[:space:]]+$/, "", name)
+					if (name ~ /^HDMI( [0-9]+)?$/) {
+						device = "hdmi:CARD=vc4hdmi" (NF > 2 ? $NF - 1 : "")
+					} else {
+						device = "hw:" card
+					}
+					printf ", \"%s\": \"%s\"\n", name, device
+				}' <<< "$lines" )
 echo "{ ${devices:1} }" > $dirshm/devices
