@@ -110,7 +110,11 @@ elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
 #	mixer_control  "'$mixer'"'
 #--------------->
 	elif [[ ! -e $dirsystem/snapclientserver ]]; then # not client + server on same device
-		hw=hw:$card
+		if [[ $name == HDMI* ]]; then
+			hw=$( jq -r --arg name "$name" '.[$name]' $dirshm/devices )
+		else
+			hw=hw:$card
+		fi
 		[[ $mixertype == software && ( $CAMILLADSP || $( bluealsactl list-pcms ) ) ]] && mixertype=hardware
 #---------------< normal
 		AUDIOOUTPUT='
