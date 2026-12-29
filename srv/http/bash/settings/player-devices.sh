@@ -23,29 +23,21 @@ audio_output=$( getContent $dirsystem/audio-output ) # set by select devices
 i2smodule=$( getContent $dirsystem/i2smodule )
 devices=$( awk -v i2smodule="$i2smodule" '
 				!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
-					sub(/ +$/, "", m[3])
-					cards[++count] = m[1]
-					drivers[count] = m[2]
-					names[count]   = m[3]
-					if (m[3] ~ /^vc4-hdmi/) hdmi_count++
-				}
-				END {
-					for (i = 1; i <= count; i++) {
-						name = names[i]
-						if (name ~ /^vc4-hdmi/) {
-							sub(/^vc4-hdmi-?/, "", name)
-							device = "hdmi:CARD=vc4hdmi" name
-							name   = (hdmi_count == 1) ? "HDMI" : "HDMI " name
-						} else {
-							device = "hw:" cards[i]
-							if (name ~ /^bcm2835/) {
-								gsub(/bcm2835/, "On-board", name)
-							} else if (drivers[i] != "USB-Audio" && i2smodule != "") {
-								name = i2smodule
-							}
+					card = m[1]; driver = m[2]; name = m[3]
+					sub(/ +$/, "", name)
+					if (name ~ /^vc4-hdmi/) {
+						sub(/^vc4-hdmi-?/, "", name)
+						device = "hdmi:CARD=vc4hdmi" name
+						name   = (name == "" ? "HDMI" : "HDMI " name)
+					} else {
+						device = "hw:" card
+						if (name ~ /^bcm2835/) {
+							gsub(/bcm2835/, "On-board", name)
+						} else if (driver != "USB-Audio" && i2smodule != "") {
+							name = i2smodule
 						}
-						print cards[i], device, name
 					}
+					print card, device, name
 				}' /proc/asound/cards )
 while read card device name; do # 0 hw:0 On-board Headphones
 	if [[ ! $USBDAC_ON ]]; then
