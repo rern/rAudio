@@ -109,19 +109,12 @@ data+=$( dataActive bluetooth nfs-server rotaryencoder smb )
 data+=$( dataEnabled \
 			$dirsystem ap lcdchar mpd_oled powerbutton relays soundprofile vuled \
 			$dirshm relayson )
-if pgrep mkfs &> /dev/null; then
-	storage=$( getContent $dirshm/system-storage )
-	formatting=$( getContent $dirshm/formatting true )
-	[[ $formatting != true ]] && formatting='"'$formatting'"'
-else
-	storage=$( $dirsettings/system-storage.sh )
-fi
+storage=$( $dirsettings/system-storage.sh )
 ##########
 data+='
 , "audio"          : '$( grep -qE -m1 '^dtparam=audio=on|vc4-kms-v3d$' $file_config && echo true )'
 , "audioaplayname" : "'$audioaplayname'"
 , "audiooutput"    : "'$audiooutput'"
-, "formatting"     : '$formatting'
 , "hostname"       : "'$( hostname )'"
 , "i2smodule"      : '$i2smodule'
 , "ip"             : "'$( ipAddress )'"

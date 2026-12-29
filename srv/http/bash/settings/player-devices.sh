@@ -19,39 +19,49 @@
 #>N [CARD_ID        ]: DEVICE_ID - NAME
 #>hwaddress=hw:1,0 # or hw:Headphones:0
 
-outputdevice=$( getContent $dirsystem/audio-output )
-i2sdevice=$( getContent $dirsystem/i2smodule )
-while read -r CARD DEVICE NAME; do
-	[[ $UDEV == add && -e /proc/asound/card$CARD/usbmixer ]] && USBDAC=1
-	card_name+="$CARD^$NAME"$'\n'
-	NAME_DEVICE+=', "'$NAME'": "'$DEVICE'"'
-done < <( awk -v i2s="$i2sdevice" '
-			!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
-				sub(/ +$/, "", m[3])
-				cards[++count] = m[1]
-				drivers[count] = m[2]
-				names[count]   = m[3]
-				if (m[3] ~ /^vc4-hdmi/) hdmi_count++
-			}
-			END {
-				for (i = 1; i <= count; i++) {
-					name = names[i]
-					if (name ~ /^vc4-hdmi/) {
-						sub(/^vc4-hdmi-?/, "", name)
-						device = "hdmi:CARD=vc4hdmi" name
-						name   = (hdmi_count == 1) ? "HDMI" : "HDMI " name
-					} else {
-						device = "hw:" cards[i]
-						if (name ~ /^bcm2835/) {
-							gsub(/bcm2835/, "On-board", name)
-						} else if (drivers[i] != "USB-Audio" && i2s != "") {
-							name = i2s
-						}
-					}
-					print cards[i], device, name
+audio_output=$( getContent $dirsystem/audio-output ) # set by select devices
+i2smodule=$( getContent $dirsystem/i2smodule )
+devices=$( awk -v i2smodule="$i2smodule" '
+				!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
+					sub(/ +$/, "", m[3])
+					cards[++count] = m[1]
+					drivers[count] = m[2]
+					names[count]   = m[3]
+					if (m[3] ~ /^vc4-hdmi/) hdmi_count++
 				}
-			}' /proc/asound/cards )
-echo "{ ${NAME_DEVICE:1} }" > $dirshm/devices
+				END {
+					for (i = 1; i <= count; i++) {
+						name = names[i]
+						if (name ~ /^vc4-hdmi/) {
+							sub(/^vc4-hdmi-?/, "", name)
+							device = "hdmi:CARD=vc4hdmi" name
+							name   = (hdmi_count == 1) ? "HDMI" : "HDMI " name
+						} else {
+							device = "hw:" cards[i]
+							if (name ~ /^bcm2835/) {
+								gsub(/bcm2835/, "On-board", name)
+							} else if (drivers[i] != "USB-Audio" && i2s != "") {
+								name = i2smodule
+							}
+						}
+						print cards[i], device, name
+					}
+				}' /proc/asound/cards )
+while read card device name; do # 0 hw:0 On-board Headphones
+	if [[ ! $USBDAC_ON ]]; then
+		if [[ $name == $audio_output ]]; then
+			CARD=$card
+			NAME=$name
+		fi
+	fi 
+	card_name+="$card^$name"$'\n'
+	NAME_DEVICE+=', "'$name'": "'$device'"'
+done <<< $devices
+if [[ $USBDAC_ON ]]; then # $USBDAC_ON from player-conf.sh - last card
+	read CARD DEVICE NAME < <( tail -n -1 <<< $devices )
+elif [[ ! $CARD ]]; then # 1st card
+	read CARD DEVICE NAME < <( head -n -1 <<< $devices )
+fi
 amixer=$( amixer -c $CARD scontents )
 if [[ $amixer ]]; then
 	amixer=$( grep -A1 ^Simple <<< $amixer \
@@ -94,5 +104,7 @@ name="$NAME"
 mixer="$MIXER"
 mixertype=$MIXERTYPE
 EOF
+echo "{ ${NAME_DEVICE:1} }" > $dirshm/devices
+
 file=$dirsystem/mixernone
 [[ $MIXERTYPE == none || ( ! $MIXER && -e $dirsystem/camilladsp ) ]] && touch $file || rm -f $file

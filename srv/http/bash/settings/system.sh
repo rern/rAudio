@@ -66,23 +66,6 @@ forget | mount | unmount ) # from js context menu
 	fi
 	pushStorage
 	;;
-format )
-	pushData storage '{ "page": "system", "formatting": "'$DEV'" }'
-	if [[ $UNPART ]]; then
-		echo -e "g\nn\np\n1\n\n\nw" | fdisk $DEV &>/dev/null
-		partprobe $DEV
-		DEV=$( blkid | sed -n '\|^'$DEV'| {s|:.*||; p; q}' )
-	else
-		umount -l $DEV
-	fi
-	echo $DEV > $dirshm/formatting
-	$dirsettings/system-storage.sh > $dirshm/system-storage
-	(
-		mkfs.ext4 -F $DEV -L "$LABEL"
-		rm -f $dirshm/{formatting,system-storage}
-		pushStorage
-	)&
-	;;
 gpiotoggle )
 	gpioset -t0 -c0 $PIN
 	;;

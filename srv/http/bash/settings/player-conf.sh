@@ -17,8 +17,13 @@ pushVolumeNone() {
 mixer_current=$( getVar name $dirshm/output )
 
 if [[ $1 ]]; then
-	UDEV=$1
-	[[ $UDEV == add ]] && alsactl restore # store with volume()
+	USBDAC=1
+	if [[ $1 == add ]]; then
+		USBDAC_ON=1
+		alsactl restore # store with volume()
+	else
+		USBDAC_OFF=1
+	fi
 fi
 rm -f $dirmpdconf/{bluetooth,camilladsp,fifo,output}.conf
 
@@ -87,11 +92,11 @@ if [[ $BT_SINK && ! $CAMILLADSP ]]; then
 fi
 if [[ $CARD == -1 ]]; then # no audio devices
 	rm -f $dirmpdconf/{output,soxr}.conf
-	[[ $UDEV == remove ]] && pushVolumeNone true
+	[[ $USBDAC_OFF ]] && pushVolumeNone true
 elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
 	. $dirshm/output # card name mixer mixertype
 	# usbdac.rules
-	[[ $UDEV ]] && pushVolumeNone $( [[ $mixertype == none ]] && echo true || echo false )
+	[[ $USBDAC ]] && pushVolumeNone $( [[ $mixertype == none ]] && echo true || echo false )
 	if [[ $CAMILLADSP && ! -e $dirshm/source ]]; then
 		hw=hw:Loopback,1
 #		hwspotifyd=plughw:Loopback,1
@@ -198,9 +203,9 @@ fi
 if [[ -e $dirshm/startup && ! $BT_SINK && $mixer_current != $NAME ]]; then
 	notify output "Output Device" "$NAME"
 fi
-if [[ $UDEV ]]; then # output and volume changed
+if [[ $USBDAC ]]; then # output and volume changed
 	( 
-		[[ $UDEV == add ]] && sleep 0.5 # needs more time to be ready
+		[[ $USBDAC_ON ]] && sleep 0.5 # needs more time to be ready
 		volume.push $( volume.Mpd ) refresh
 		pushRefresh player
 	) & # fix: missing volume if foreground

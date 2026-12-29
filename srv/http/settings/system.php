@@ -6,8 +6,8 @@
 $onboardwlan = '/srv/http/data/shm/onboardwlan';
 $greendot    = '&nbsp; <grn>&#9679;</grn> &nbsp; Each pin';
 commonVariables( [
-	  'buttons' => [ 'add',   'format',   'gear',    'microsd',   'networks', 'next', 'nvme',     'pause', 'play'
-				   , 'power', 'previous', 'refresh', 'nfsserver', 'sata',     'stop', 'usbdrive', 'volume' ]
+	  'buttons' => [ 'add',   'gear',     'microsd',  'networks', 'next', 'nvme', 'pause',    'play'
+					,'power', 'previous', 'refresh', 'nfsserver', 'sata', 'stop', 'usbdrive', 'volume' ]
 	, 'labels'  => [
 		  'Airplay'       => 'airplay'
 		, 'Bluetooth'     => 'bluetooth'
@@ -104,7 +104,6 @@ Note:
 	· Without password: <c>net user guest /active:yes</c> <g>(Windows console)</g>
 
 $B->microsd$B->usbdrive$B->nvme$B->sata$B->networks Context menu
-	· $B->format Format: <c>ext4</c> for unformatted / unpartitioned devices <g>(cannot be used on Windows)</g>
 EOF
 ];
 $body        = [ '<ul id="storage" class="entries"></ul>' ];
@@ -479,4 +478,4 @@ for( $i = 'A'; $i !== 'AA'; $i++ ) $indexhtml.= '<a>'.$i.'</a>';
 </div>
 
 <?php
-htmlMenu( [ 'info', 'forget', 'mount', 'sleep', 'unmount', 'format' ] );
+htmlMenu( [ 'info', 'forget', 'mount', 'sleep', 'unmount' ] );

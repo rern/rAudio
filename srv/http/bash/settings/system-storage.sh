@@ -19,8 +19,6 @@ listItem() { # $1-icon, $2-mountpoint, $3-source, $4-mounted
 			[[ $size ]] && size+=iB
 		fi
 		[[ ! $fs ]] && fs=$( blkid -o value -s TYPE $source )
-	else
-		blkid $source | grep -q PTUUID && size=unpartitioned || size=unformatted
 	fi
 	list='
   "icon"       : "'$icon'"
@@ -44,8 +42,6 @@ fi
 if [[ $lines ]]; then
 	while read source; do
 		grep -q ^$source /etc/fstab && continue                 # not in fstab
-		[[ ! $( lsblk -dno FSTYPE $source ) ]] && continue # no fs - unformatted
-		
 		mountpoint=$( findmnt -n -o TARGET $source )
 		if [[ $mountpoint ]]; then
 			mounted=true
@@ -77,14 +73,5 @@ if [[ $lines ]]; then
 		mountpoint -q "$mountpoint" && mounted=true || mounted=false
 		list+=$( listItem ${icon,,} "$mountpoint" "$source" $mounted $fs )
 	done <<< $lines
-fi
-# unformatted / unpartitioned
-blk=$( blkid | grep -v ' TYPE="' ) # no fs
-if [[ $blk ]]; then
-	while read dev; do
-		[[ ${dev:5:2} == sd ]] && disk=${dev:0:8} || disk=${dev:0:12} # /dev/sda1 > /dev/sda ; /dev/nvme0n1p1 > /dev/nvme0n1
-		icon=$( lsblk -no TRAN $disk ) # nvme sata usb
-		list+=$( listItem $icon '' $dev )
-	done <<< ${blk/:*}
 fi
 echo "[ ${list:1} ]"

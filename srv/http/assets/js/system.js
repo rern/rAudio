@@ -2,19 +2,10 @@ W.reboot          = data => {
 	BANNER( data.id, $( '#div'+ data.id +' .col-l .label' ).text(), 'Reboot required', 5000 );
 }
 W.storage         = data => {
-	if ( 'formatting' in data ) {
-		S.formatting   = data.formatting;
-		$( '#storage li' )
-			.filter( '[ data-id="'+ S.formatting +'"]' )
-			.find( 'i' )
-			.addClass( 'blink' );
-	} else {
-		S.formatting   = false;
-		S.list.storage = data.storage;
-		UTIL.renderStorage();
-		COMMON.statusToggle( 'refresh' );
-		if ( ! $( '#codestorage' ).hasClass( 'hide' ) ) STATUS( 'storage' );
-	}
+	S.list.storage = data.storage;
+	UTIL.renderStorage();
+	COMMON.statusToggle( 'refresh' );
+	if ( ! $( '#codestorage' ).hasClass( 'hide' ) ) STATUS( 'storage' );
 }
 
 var CONFIG        = {
@@ -832,13 +823,8 @@ var UTIL          = {
 			var source = list.source;
 			var size   = list.size;
 			var cls    = list.mounted ? 'mounted' : 'profile';
-			if ( size[ 0 ] === 'u' ) cls += ' unformat';
 			if ( S.nfsserver ) cls += ' server';
-			if ( source.replace( /.*:/, '' ) === '/mnt/MPD/NAS' ) {
-				cls += ' client';
-			} else if ( source === S.formatting ) {
-				icon += ' blink';
-			}
+			if ( source.replace( /.*:/, '' ) === '/mnt/MPD/NAS' ) cls += ' client';
 			html      += '<li class="'+ cls +' '+ icon +'" data-id="'+ source +'" data-mountpoint="'+ ( mp || size ) +'">'+ ICON( icon );
 			if ( mp )     html +='<dot></dot>'+ mp.slice( 9 );
 			if ( fs )     html += ' <c>'+ fs +'</c>';
@@ -905,9 +891,6 @@ var UTIL          = {
 				} );
 			} );
 		}
-	}
-	, warnFormat    : () => {
-		BANNER( 'format blink', 'Local Storage', 'Formatting ...', 6000 );
 	}
 	, wm5102        : () => {
 		SETTING( 'audio-wm5102', data => {
@@ -1099,20 +1082,10 @@ $( '.img' ).on( 'click', function() {
 } );
 $( '.refresh' ).on( 'click', UTIL.refresh );
 $( '.addnas' ).on( 'click', function() {
-	if ( S.formatting ) {
-		UTIL.warnFormat();
-		return
-	}
-
 	SW = { icon: 'networks' }
 	UTIL.mount.mount();
 } );
 $( '#storage' ).on( 'click', 'li', function( e ) {
-	if ( S.formatting ) {
-		UTIL.warnFormat();
-		return
-	}
-
 	var $li = $( this );
 	if ( $li.hasClass( 'client' ) ) {
 		BANNER( 'networks', 'Shared Data', 'Server rAudio client' );
@@ -1126,15 +1099,14 @@ $( '#storage' ).on( 'click', 'li', function( e ) {
 		$( '#menu .info' ).removeClass( 'hide' );
 	} else {
 		var c = {};
-		[ 'mounted', 'networks', 'server', 'shareddata', 'unformat', 'usb' ].forEach( k => {
+		[ 'mounted', 'networks', 'server', 'shareddata', 'usb' ].forEach( k => {
 			c[ k ] = $li.hasClass( k );
 		} );
 		$( '#menu .info' ).toggleClass( 'hide', c.networks );
-		$( '#menu .forget' ).toggleClass( 'hide', c.usb || c.unformat );
-		$( '#menu .mount' ).toggleClass( 'hide', c.mounted || c.unformat );
-		$( '#menu .unmount' ).toggleClass( 'hide', ! c.mounted || c.unformat || c.server );
-		$( '#menu .sleep' ).toggleClass( 'hide', c.usb || c.unformat );
-		$( '#menu .format' ).toggleClass( 'hide', ! c.unformat );
+		$( '#menu .forget' ).toggleClass( 'hide', c.usb );
+		$( '#menu .mount' ).toggleClass( 'hide', c.mounted );
+		$( '#menu .unmount' ).toggleClass( 'hide', ! c.mounted || c.server );
+		$( '#menu .sleep' ).toggleClass( 'hide', c.usb );
 		$( '#menu' ).find(  '.forget, .unmount' ).toggleClass( 'disabled', c.shareddata || c.server );
 	}
 	MENU.show( $li );
@@ -1203,7 +1175,7 @@ $( '.listtitle' ).on( 'click', function( e ) {
 } );
 $( '#menu a' ).on( 'click', function( e ) {
 	var cmd = MENU.command( $( this ), e );
-	if ( ! cmd || S.formatting ) return
+	if ( ! cmd ) return
 
 	var $li        = $( 'li.active' );
 	var mountpoint = $li.data( 'mountpoint' );
@@ -1222,24 +1194,6 @@ $( '#menu a' ).on( 'click', function( e ) {
 			delete V.bannerdelay; // allow hide
 			BASH( [ cmd, mountpoint, 'CMD MOUNTPOINT' ] );
 			break
-		case 'format':
-			icon  = 'format';
-			title = 'Format Storage';
-			INFO( {
-				  icon        : icon
-				, title       : title
-				, list        : [ 'Label', 'text' ]
-				, footer      : '(File system: <c>ext4</c>)'
-				, checkblank  : true
-				, checklength : { 0: [ 16, 'max' ] }
-				, ok          : () => {
-					_INFO.warning( icon, title, 'All data in <c>'+ source +'</c> will be ERASED!', () => {
-						NOTIFY( icon, title, 'Format ...' );
-						BASH( [ cmd, source, _INFO.val(), mountpoint === 'unpartitioned', 'CMD DEV LABEL UNPART' ] );
-					} );
-				}
-			} );
-			break;
 		case 'info':
 			STATUS( 'storage', source, 'info' );
 			break
