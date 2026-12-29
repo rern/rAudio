@@ -22,19 +22,7 @@
 outputdevice=$( getContent $dirsystem/audio-output )
 i2sdevice=$( getContent $dirsystem/i2smodule )
 while read -r CARD DEVICE NAME; do
-	file_usbmixer=/proc/asound/card$CARD/usbmixer
-	if [[ -e $file_usbmixer ]]; then
-		usbmixer=$( sed -n -E '/^Card/ {s/^Card: | at .*//g; p}' $file_usbmixer )
-		if [[ $usbmixer ]]; then
-			NAME=$usbmixer
-			if [[ $NAME == $outputdevice ]]; then
-				usbcard=$CARD
-				usbname=$NAME
-			fi
-		fi
-	fi
-	lastword=$( awk '{print $NF}' <<< $NAME )
-	[[ $lastword == *-* && $lastword =~ ^[a-z0-9-]+$ ]] && NAME=$( sed 's/ [^ ]*$//' <<< $NAME )
+	[[ $UDEV == add && -e /proc/asound/card$CARD/usbmixer ]] && USBDAC=1
 	card_name+="$CARD^$NAME"$'\n'
 	NAME_DEVICE+=', "'$NAME'": "'$DEVICE'"'
 done < <( awk -v i2s="$i2sdevice" '
@@ -64,19 +52,6 @@ done < <( awk -v i2s="$i2sdevice" '
 				}
 			}' /proc/asound/cards )
 echo "{ ${NAME_DEVICE:1} }" > $dirshm/devices
-if [[ $usbcard ]]; then
-	CARD=$usbcard
-	NAME=$usbname
-elif [[ $outputdevice ]]; then # otherwise last card
-	c_n=$( grep "$outputdevice$" <<< $card_name )
-	if [[ $c_n ]]; then
-		CARD=${c_n/^*}
-		NAME=$outputdevice
-	else
-		rm -f $dirsystem/audio-output # remove if not exist any more
-	fi
-fi
-
 amixer=$( amixer -c $CARD scontents )
 if [[ $amixer ]]; then
 	amixer=$( grep -A1 ^Simple <<< $amixer \
