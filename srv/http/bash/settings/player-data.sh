@@ -25,7 +25,6 @@ data+='
 }
 , "mixers"     : '$mixers'
 , "mixertype"  : '$( ! grep -q mixertype=none $dirshm/output && echo true )'
-, "nosound"    : '$( exists $dirshm/nosound )'
 , "output"     : '$( conf2json $dirshm/output )'
 , "updatetime" : "'$( getContent $dirmpd/updatetime )'"
 , "updating"   : '$( updating )'

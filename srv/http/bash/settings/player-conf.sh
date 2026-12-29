@@ -28,10 +28,8 @@ fi
 rm -f $dirmpdconf/{bluetooth,camilladsp,fifo,output}.conf
 
 if compgen -G '/proc/asound/card[0-9]*' > /dev/null; then
-	rm -f $dirshm/nosound
 	. $dirsettings/player-devices.sh # >>>>>>>>>>>>>>> $card, $name, $mixer, $mixertype
 else
-	touch $dirshm/nosound
 	rm -f $dirshm/{amixercontrol,devices,mixers,output}
 	CARD=-1
 	NAME='(None)'
@@ -82,7 +80,7 @@ fi
 if [[ $CARD == -1 ]]; then # no audio devices
 	rm -f $dirmpdconf/{output,soxr}.conf
 	[[ $USBDAC_OFF ]] && pushVolumeNone true
-elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
+elif [[ ! $BT_ONLY && $CARD != -1 ]]; then
 	. $dirshm/output # card name mixer mixertype
 	# usbdac.rules
 	[[ $USBDAC ]] && pushVolumeNone $( [[ $mixertype == none ]] && echo true || echo false )
