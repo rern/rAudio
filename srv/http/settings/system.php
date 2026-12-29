@@ -247,7 +247,7 @@ Only for:
  · <a class="img" data-name="lcd">TFT LCD module</a> with resistive touchscreen
  · Raspberry Pi Touch Display 2
 
-Note: HDMI connected displays need no settings.
+Note: HDMI connected monitors need no settings.
 EOF
 	]
 	,[

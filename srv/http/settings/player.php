@@ -69,9 +69,6 @@ EOF
 		, 'sub'      => 'aplay'
 		, 'status'   => true
 		, 'input'    => 'device'
-		, 'help'     => <<< EOF
-Note: HDMI may not be available unless connect before boot.
-EOF
 	]
 	, [
 		  'id'       => 'mixer'
