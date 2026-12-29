@@ -22,37 +22,41 @@
 audio_output=$( getContent $dirsystem/audio-output ) # set by select devices
 i2smodule=$( getContent $dirsystem/i2smodule )
 devices=$( awk -v i2smodule="$i2smodule" '
-				!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
-					card = m[1]; driver = m[2]; name = m[3]
-					sub(/ +$/, "", name)
-					if (name ~ /^vc4-hdmi/) {
-						sub(/^vc4-hdmi-?/, "", name)
-						device = "hdmi:CARD=vc4hdmi" name
-						name   = (name == "" ? "HDMI" : "HDMI " name)
+			!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
+				card = m[1]; driver = m[2]; name = m[3]
+				sub(/ +$/, "", name)
+				if (name ~ /^vc4-hdmi/) {
+					sub(/^vc4-hdmi-?/, "", name)
+					device = "hdmi:CARD=vc4hdmi" name
+					type   = "hdmi"
+					name   = (name == "" ? "HDMI" : "HDMI " name)
+				} else {
+					device = "hw:" card
+					if (name ~ /^bcm2835/) {
+						type = "3.5mm"
+						gsub(/bcm2835/, "On-board", name)
+					} else if (driver == "USB-Audio") {
+						type = "usb"
 					} else {
-						device = "hw:" card
-						if (name ~ /^bcm2835/) {
-							gsub(/bcm2835/, "On-board", name)
-						} else if (driver != "USB-Audio" && i2smodule != "") {
-							name = i2smodule
-						}
+						type = "i2s"
+						if (i2smodule != "") name = i2smodule
 					}
-					print card, device, name
-				}' /proc/asound/cards )
-while read card device name; do # 0 hw:0 On-board Headphones
-	if [[ ! $USBDAC_ON ]]; then
+				}
+				print type, card, device, name
+			}' /proc/asound/cards )
+while read _ card device name; do # 0 hw:0 On-board Headphones
+	if [[ ! $USBDAC_ON ]]; then # from player-conf.sh
 		if [[ $name == $audio_output ]]; then
 			CARD=$card
 			NAME=$name
 		fi
 	fi 
-	card_name+="$card^$name"$'\n'
 	NAME_DEVICE+=', "'$name'": "'$device'"'
 done <<< $devices
-if [[ $USBDAC_ON ]]; then # $USBDAC_ON from player-conf.sh - last card
-	read CARD DEVICE NAME < <( tail -n 1 <<< $devices )
-elif [[ ! $CARD ]]; then # 1st card
-	read CARD DEVICE NAME < <( head -n 1 <<< $devices )
+[[ $USBDAC_ON ]] && read _ CARD _ NAME < <( grep ^usb <<< $devices | tail -n 1 )
+if [[ ! $CARD ]]; then
+	read _ CARD _ NAME < <( grep ^i2s <<< $devices )
+	[[ ! $CARD ]] && read _ CARD _ NAME < <( head -n 1 <<< $devices ) # 1st card
 fi
 amixer=$( amixer -c $CARD scontents )
 if [[ $amixer ]]; then
