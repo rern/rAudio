@@ -11,8 +11,8 @@ fi
 
 rm -f /etc/pacman .d/hooks/90-systemd-update.hook
 
-if [[ -e /boot/kernel.img ]]; then
-	[[ $( pacman -Q linux-rpi-legacy ) != *6.18.70-1 ]] && packages+=' linux-rpi-legacy'
+if [[ -e /boot/kernel.img && $( pacman -Q linux-rpi-legacy ) != *6.18.70-1 ]]; then
+	packages+=' linux-rpi-legacy'
 fi
 
 dir=/etc/udev/rules.d
