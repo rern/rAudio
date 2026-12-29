@@ -38,14 +38,12 @@ while read -r CARD DEVICE NAME; do
 	card_name+="$CARD^$NAME"$'\n'
 	NAME_DEVICE+=', "'$NAME'": "'$DEVICE'"'
 done < <( awk -v i2s="$i2sdevice" '
-			/^[[:space:]]*[0-9]+[[:space:]]+\[/ && !/Loopback/ {
-				match($0, /^[[:space:]]*([0-9]+)[[:space:]]+\[[^]]+\]:[[:space:]]*([^[:space:]]+) - [[:space:]]*(.+)$/, m)
+			!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
+				sub(/ +$/, "", m[3])
 				cards[++count] = m[1]
 				drivers[count] = m[2]
-				name = m[3]
-				sub(/[[:space:]]+$/, "", name)
-				names[count] = name
-				if (name ~ /^vc4-hdmi/) hdmi_count++
+				names[count]   = m[3]
+				if (m[3] ~ /^vc4-hdmi/) hdmi_count++
 			}
 			END {
 				for (i = 1; i <= count; i++) {
@@ -53,8 +51,7 @@ done < <( awk -v i2s="$i2sdevice" '
 					if (name ~ /^vc4-hdmi/) {
 						sub(/^vc4-hdmi-?/, "", name)
 						device = "hdmi:CARD=vc4hdmi" name
-						port = (name == "" ? 1 : name + 1)
-						name = (hdmi_count == 1) ? "HDMI" : "HDMI " port
+						name   = (hdmi_count == 1) ? "HDMI" : "HDMI " name
 					} else {
 						device = "hw:" cards[i]
 						if (name ~ /^bcm2835/) {
@@ -63,7 +60,7 @@ done < <( awk -v i2s="$i2sdevice" '
 							name = i2s
 						}
 					}
-					printf "%s %s %s\n", cards[i], device, name
+					print cards[i], device, name
 				}
 			}' /proc/asound/cards )
 echo "{ ${NAME_DEVICE:1} }" > $dirshm/devices
