@@ -12,7 +12,7 @@ fi
 rm -f /etc/pacman .d/hooks/90-systemd-update.hook
 
 if [[ -e /boot/kernel.img ]]; then
-	! modinfo ntfs3 &> /dev/null && packages+=' linux-rpi-legacy'
+	[[ $( pacman -Q linux-rpi-legacy ) != *6.18.70-1 ]] && packages+=' linux-rpi-legacy'
 fi
 
 dir=/etc/udev/rules.d
