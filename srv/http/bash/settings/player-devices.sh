@@ -7,17 +7,21 @@
 # card 1: Headphones [bcm2835 Headphones], device 0: bcm2835 Headphones [bcm2835 Headphones]
 
 ### cat /proc/asound/cards
-# 0 [b1             ]: bcm2835_hdmi - bcm2835 HDMI 1
-#                      bcm2835 HDMI 1
-# 1 [Headphones     ]: bcm2835_headpho - bcm2835 Headphones
+# 0 [Headphones     ]: bcm2835_headpho - bcm2835 Headphones
 #                      bcm2835 Headphones
-# 2 [Loopback       ]: Loopback - Loopback
-#                      Loopback 1
-# 3 [Device         ]: USB-Audio - Generic USB Audio Device
-#                      Generic USB Audio Device at usb-0000:01:00.0-1.3, full speed
+# 1 [sndrpirpidac   ]: RPi-simple - snd_rpi_rpi_dac
+#                      snd_rpi_rpi_dac
+# 2 [vc4hdmi0       ]: vc4-hdmi - vc4-hdmi-0
+#                      vc4-hdmi-0
+# 3 [vc4hdmi1       ]: vc4-hdmi - vc4-hdmi-1
+#                      vc4-hdmi-1
 
-#>N [CARD_ID        ]: DEVICE_ID - NAME
-#>hwaddress=hw:1,0 # or hw:Headphones:0
+#>N [CARD_ID        ]: DRIVER - NAME
+#                      FULL/LONG NAME
+
+# device:
+# - hw:N
+# - hdmi:CARD=vc4hdmi (vc4-kms-v3d - hdmi only)
 
 audio_output=$( getContent $dirsystem/audio-output ) # set by select devices
 i2smodule=$( getContent $dirsystem/i2smodule )
@@ -58,6 +62,12 @@ if [[ ! $CARD ]]; then
 	read _ CARD _ NAME < <( grep ^i2s <<< $devices )
 	[[ ! $CARD ]] && read _ CARD _ NAME < <( head -n 1 <<< $devices ) # 1st card
 fi
+
+echo "\
+defaults.pcm.card $CARD
+defaults.ctl.card $CARD
+" > /etc/asound.conf # set default to be able to run amixer (in case $CARD missing)
+
 amixer=$( amixer -c $CARD scontents )
 if [[ $amixer ]]; then
 	amixer=$( grep -A1 ^Simple <<< $amixer \
