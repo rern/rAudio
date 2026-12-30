@@ -18,12 +18,7 @@ mixer_current=$( getVar name $dirshm/output )
 
 if [[ $1 ]]; then
 	USBDAC=1
-	if [[ $1 == add ]]; then
-		USBDAC_ON=1
-		alsactl restore # store with volume()
-	else
-		USBDAC_OFF=1
-	fi
+	[[ $1 == add ]] && USBDAC_ON=1 && USBDAC_OFF=1
 fi
 rm -f $dirmpdconf/{bluetooth,camilladsp,fifo,output}.conf
 

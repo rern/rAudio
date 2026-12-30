@@ -59,7 +59,7 @@ devices=$( awk -v i2smodule="$( getContent $dirsystem/audio-i2smodule )" '
 	}' /proc/asound/cards )
 	
 tail -n 1 <<< $devices > $dirshm/devices # { "name": "device", ... }
-if [[ $USBDAC_ON ]]; then
+if [[ $USBDAC_ON ]]; then # $USBDAC_* from player-conf.sh
 	read _ CARD _ NAME < <( grep ^usb <<< $devices | tail -n 1 )
 	mv $dirsystem/audio-output{,.backup} # for restore on $USBDAC_OFF
 	echo $NAME > $dirsystem/audio-output
