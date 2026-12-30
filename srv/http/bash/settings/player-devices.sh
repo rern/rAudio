@@ -15,49 +15,57 @@
 #                      vc4-hdmi-0
 # 3 [vc4hdmi1       ]: vc4-hdmi - vc4-hdmi-1
 #                      vc4-hdmi-1
+# 4 [Device         ]: USB-Audio - Generic USB Audio Device
+#                      Generic USB Audio Device at usb-0000:01:00.0-1.3, full speed
 
-#>N [CARD_ID        ]: DRIVER - NAME
-#                      FULL/LONG NAME
+# N [CARD_ID        ]: DRIVER - NAME
+#                      LONG NAME
 
 # device:
 # - hw:N
 # - hdmi:CARD=vc4hdmi (vc4-kms-v3d - hdmi only)
 
-audio_output=$( getContent $dirsystem/audio-output ) # set by select devices
-i2smodule=$( getContent $dirsystem/i2smodule )
-devices=$( awk -v i2smodule="$i2smodule" '
-			!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
-				card = m[1]; driver = m[2]; name = m[3]
-				sub(/ +$/, "", name)
-				if (name ~ /^vc4-hdmi/) {
-					sub(/^vc4-hdmi-?/, "", name)
-					device = "hdmi:CARD=vc4hdmi" name
-					type   = "hdmi"
-					name   = (name == "" ? "HDMI" : "HDMI " name)
-				} else {
-					device = "hw:" card
-					if (name ~ /^bcm2835/) {
-						type = "3.5mm"
-						gsub(/bcm2835/, "On-board", name)
-					} else if (driver == "USB-Audio") {
-						type = "usb"
-					} else {
-						type = "i2s"
-						if (i2smodule != "") name = i2smodule
-					}
-				}
-				print type, card, device, name
-			}' /proc/asound/cards )
-while read _ card device name; do # 0 hw:0 On-board Headphones
-	if [[ ! $USBDAC_ON ]]; then # from player-conf.sh
-		if [[ $name == $audio_output ]]; then
-			CARD=$card
-			NAME=$name
-		fi
-	fi 
-	NAME_DEVICE+=', "'$name'": "'$device'"'
-done <<< $devices
-[[ $USBDAC_ON ]] && read _ CARD _ NAME < <( grep ^usb <<< $devices | tail -n 1 )
+devices=$( awk -v i2smodule="$( getContent $dirsystem/i2smodule )" '
+	!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
+		card = m[1]; driver = m[2]; name = m[3]
+		sub(/ +$/, "", name)
+		if (name ~ /^vc4-hdmi/) {
+			sub(/^vc4-hdmi-?/, "", name)
+			device = "hdmi:CARD=vc4hdmi" name
+			type   = "hdmi"
+			name   = (name == "" ? "HDMI" : "HDMI " name)
+		} else {
+			device = "hw:" card
+			if (name ~ /^bcm2835/) {
+				type = "3.5mm"
+				gsub(/bcm2835/, "On-board", name)
+			} else if (driver == "USB-Audio") {
+				type = "usb"
+			} else {
+				type = "i2s"
+				if (i2smodule != "") name = i2smodule
+			}
+		}
+		jname = name
+		gsub(/["\\]/, "\\\\&", jname)
+		json = json (n ? ", " : "") "\"" jname "\": \"" device "\""
+		lines[++n] = type " " card " " device " " name
+	}
+	END {
+		for (i = 1; i <= n; i++) print lines[i]
+		print "{" json "}"
+	}' /proc/asound/cards )
+	
+tail -n 1 <<< $devices > $dirshm/devices
+if [[ $USBDAC_ON ]]; then
+	read _ CARD _ NAME < <( grep ^usb <<< $devices | tail -n 1 )
+	mv $dirsystem/audio-output{,.backup} # for restore on $USBDAC_OFF
+	echo $NAME > $dirsystem/audio-output
+else
+	[[ $USBDAC_OFF ]] && mv $dirsystem/audio-output{.backup,} &> /dev/null
+	audio_output=$( getContent $dirsystem/audio-output ) # set by select devices
+	read _ CARD _ NAME < <( grep "$audio_output$" <<< $devices )
+fi
 if [[ ! $CARD ]]; then
 	read _ CARD _ NAME < <( grep ^i2s <<< $devices )
 	[[ ! $CARD ]] && read _ CARD _ NAME < <( head -n 1 <<< $devices ) # 1st card
@@ -110,7 +118,6 @@ name="$NAME"
 mixer="$MIXER"
 mixertype=$MIXERTYPE
 EOF
-echo "{ ${NAME_DEVICE:1} }" > $dirshm/devices
 
 file=$dirsystem/mixernone
 [[ $MIXERTYPE == none || ( ! $MIXER && -e $dirsystem/camilladsp ) ]] && touch $file || rm -f $file

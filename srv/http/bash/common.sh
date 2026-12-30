@@ -110,30 +110,26 @@ color() {
 	filecss=/srv/http/assets/css/colors.css
 	css=$( < $filecss )
 	hslcd=$( sed -n '/^\t*--cd/ {s/.*(//; s/[^0-9,]//g; s/,/ /g; p}' <<< $css )
-	cd=( $hslcd )
+	read h s l <<< $hslcd
 	ml=$( sed -n '/^\t*--ml/ {s/.*ml/,/; s/ .*//; p}' <<< $css )
 	[[ $LIST ]] && echo '{
-  "cd"     : { "h": '${cd[0]}', "s": '${cd[1]}', "l": '${cd[2]}' }
+  "cd"     : { "h": '$h', "s": '$s', "l": '$l' }
 , "custom" : '$( [[ -e $dirsystem/color ]] && echo true || echo false )'
 , "ml"     : [ '${ml:1}' ]
 }' && return
 #...............................................................................
 	filecolor=$dirsystem/color
 	if [[ $HSL ]]; then
+		read h s l <<< $HSL
 		echo $HSL > $filecolor
-		HSL=( $HSL )
 	else
 		[[ $RESET ]] && rm -f $filecolor
 		if [[ -e $filecolor ]]; then
-			HSL=( $( < $filecolor ) )
+			read h s l < $filecolor
 		else
-			HSL=( $hslcd )
 			DEFAULT=1
 		fi
 	fi
-	h=${HSL[0]}
-	s=${HSL[1]}
-	l=${HSL[2]}
 	regex="\
 s/(--h *: ).*/\1$h;/
 s/(--s *: ).*/\1$s%;/"

@@ -279,9 +279,8 @@ spotifytoken )
 		exit
 # --------------------------------------------------------------------
 	fi
-	tokens=( $( jq -r .refresh_token,.access_token <<< $tokens ) )
-	echo "refreshtoken=${tokens[0]}" >> $dirsystem/spotifykey
-	echo ${tokens[1]} > $dirshm/spotify/token
+	echo "refreshtoken=$( jq -r .refresh_token <<< $tokens )" >> $dirsystem/spotifykey
+	jq -r .access_token <<< $tokens > $dirshm/spotify/token
 	echo $(( $( date +%s ) + 3550 )) > $dirshm/spotify/expire
 	CMD=spotifyd
 	serviceRestartEnable
