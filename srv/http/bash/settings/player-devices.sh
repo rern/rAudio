@@ -27,7 +27,7 @@
 #    - hdmi only (vc4-kms-v3d driver)
 #    - vc4hdmi without I - single port, not rpi 4, 5
 
-devices=$( awk -v i2smodule="$( getContent $dirsystem/i2smodule )" '
+devices=$( awk -v i2smodule="$( getContent $dirsystem/audio-i2smodule )" '
 	!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
 		card = m[1]; driver = m[2]; name = m[3]
 		sub(/ +$/, "", name)
