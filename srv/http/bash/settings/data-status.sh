@@ -154,12 +154,13 @@ status )
 	startupfinished=$( eval $cmd )
 	if grep -q 'Startup finished' <<< $startupfinished; then
 		cmd1='journalctl -b'
-		echo "\
+		cat << EOF | tee $filebootlog
 <bll># $cmd</bll>
 $startupfinished
 
 <bll># $cmd1</bll>
-$( eval $cmd1 | sed -n '1,/Startup finished.*kernel/ p' )" | tee $filebootlog
+$( eval $cmd1 | sed -n '1,/Startup finished.*kernel/ p' )
+EOF
 	else
 		eval $cmd1
 	fi

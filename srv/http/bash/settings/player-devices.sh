@@ -73,11 +73,10 @@ if [[ ! $CARD ]]; then
 	[[ ! $CARD ]] && read _ CARD _ NAME < <( head -n 1 <<< $devices ) # 1st card
 fi
 
-echo "\
+cat << EOF > /etc/asound.conf # set default to be able to run amixer (in case $CARD missing)
 defaults.pcm.card $CARD
 defaults.ctl.card $CARD
-" > /etc/asound.conf # set default to be able to run amixer (in case $CARD missing)
-
+EOF
 amixer=$( amixer -c $CARD scontents )
 if [[ $amixer ]]; then
 	amixer=$( grep -A1 ^Simple <<< $amixer \

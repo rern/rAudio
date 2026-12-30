@@ -41,10 +41,11 @@ forget | mount | unmount ) # from js context menu
 			fstabSet $MOUNTPOINT "$SOURCE  $MOUNTPOINT  $fstype  defaults,noatime  0  0"
 			! grep -q "^$SOURCE" /etc/fstab && exit
 # --------------------------------------------------------------------
-			echo "\
+			cat << EOF >> /etc/samba/smb.conf
 [$dir]
 	path = $MOUNTPOINT
-	dfree command = /srv/http/bash/smbdfree.sh" >> /etc/samba/smb.conf
+	dfree command = /srv/http/bash/smbdfree.sh
+EOF
 		fi
 	else
 		if [[ $dir == USB ]]; then
@@ -186,9 +187,10 @@ mpd_oled )
 	configTxt
 	;;
 ntp )
-	echo "\
+	cat << EOF > /etc/systemd/timesyncd.conf
 [Time]
-NTP=$NTP" > /etc/systemd/timesyncd.conf
+NTP=$NTP
+EOF
 	timedatectl set-ntp true
 	pushRefresh
 	;;

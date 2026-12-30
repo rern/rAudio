@@ -127,11 +127,11 @@ $( sed 's/^/\t/' "$customfile" )"
 	fi
 	if [[ ! $CAMILLADSP && $AUDIOOUTPUT ]]; then
 ######## >
-		echo "\
+		cat << EOF > $dirmpdconf/output.conf
 audio_output {
 $( sed 's/  *"/^"/' <<< $AUDIOOUTPUT | column -t -s^ )
 }
-" > $dirmpdconf/output.conf
+EOF
 ######## >
 	else
 		rm -f $dirmpdconf/output.conf

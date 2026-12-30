@@ -320,10 +320,11 @@ webradioedit )
 	if [[ $OLDDIR && $OLDDIR != $DIR ]]; then
 		mv "$OLDDIR/$OLDNAME" "$DIR/$NAME"
 	fi
-	echo "\
+	cat << EOF > "$DIR/$NAME/data"
 $URL
 $sampling
-$CHARSET" > "$DIR/$NAME/data"
+$CHARSET
+EOF
 	chown -R http:http "$DIR/$NAME"
 	[[ $OLDNAME && $OLDNAME != $NAME ]] && rm -rf "$DIR/$OLDNAME"
 	webradioCount

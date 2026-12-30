@@ -148,11 +148,11 @@ scrobblekey )
 		http://ws.audioscrobbler.com/2.0 )
 	[[ $response =~ error ]] && jq -r .message <<< $response && exit
 # --------------------------------------------------------------------
-	echo "\
+	cat << EOF > $dirsystem/scrobblekey
 apikey=$apikeylastfm
 sharedsecret=$sharedsecret
 sk=$( jq -r .session.key <<< $response )
-" > $dirsystem/scrobblekey
+EOF
 	pushData refresh '{ "scrobblekey": true }'
 	;;
 scrobblekeyremove )

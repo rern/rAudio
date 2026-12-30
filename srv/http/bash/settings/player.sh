@@ -147,10 +147,11 @@ soxr )
 	quality  "'$QUALITY'"
 	thread   "'$THREAD'"'
 		fi
-		echo "\
-resampler {\
+	cat << EOF > $dirmpdconf/conf/$CMD.conf
+resampler {
 $data
-}" > $dirmpdconf/conf/$CMD.conf
+}
+EOF
 		linkConf
 	fi
 	systemctl restart mpd
