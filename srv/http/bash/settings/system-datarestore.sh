@@ -26,7 +26,7 @@ bsdtar xpf $file_backup -C /srv/http
 [[ -e $dirsystem/color ]] && color
 partuuid=$( grep -m1 ^PARTUUID /etc/fstab | cut -d- -f1 )
 for file in boot/cmdline.txt etc/fstab; do
-	sed -i "s/PARTUUID=.*-/$partuuid-/" $dir_config/$file
+	sed -i "s/PARTUUID=[^-]*-/$partuuid-/" $dir_config/$file
 done
 cp -rf $dir_config/* /
 hostnamectl set-hostname $( < $dirsystem/hostname )
