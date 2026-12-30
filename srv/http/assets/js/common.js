@@ -1516,10 +1516,10 @@ var COMMON    = {
 	}
 	, pageX         : e => e.pageX || e.changedTouches[ 0 ].pageX
 	, pageXY        : e => {
-		var x = e.pageX || e.changedTouches[ 0 ].pageX;
-		var y = e.pageY || e.changedTouches[ 0 ].pageY;
-		return [ x, y ]
+		var p = ( e.originalEvent?.changedTouches || e.changedTouches )?.[ 0 ] || e;
+		return [ p.pageX, p.pageY ]
 	}
+
 	, path2mode     : path => path.slice( 0, path.indexOf( '/' ) ).toLowerCase() // get 0 to before 1st '/' (i)
 	, power         : () => {
 		INFO( {

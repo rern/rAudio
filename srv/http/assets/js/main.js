@@ -1428,11 +1428,13 @@ $( '#colorcancel' ).on( 'click', function() {
 	V.ctx.hsl = COMMON.json.clone( V.ctx.hsl_cur );
 	COLOR.cssSet();
 	COLOR.hide();
-	if ( ! S.player === 'mpd' ) UTIL.switchPage( 'playback' );
+	if ( S.player !== 'mpd' ) UTIL.switchPage( 'playback' );
 } );
 $( '#pickhue' ).on( 'touchstart mousedown', e => {
 	if ( ! $( e.target ).closest( '#pickhue' ).length ) return // touch limit
 
+	var r = $( '#hue' )[ 0 ].getBoundingClientRect();
+	V.ctx.wheel = { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
 	V.hue = true;
 	COLOR.pick.xy( e );
 } );
