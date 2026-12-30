@@ -107,7 +107,7 @@ storage=$( $dirsettings/system-storage.sh )
 ##########
 data+='
 , "audio"          : '$( grep -qE -m1 '^dtparam=audio=on|vc4-kms-v3d$' $file_config && echo true )'
-, "audioaplayname" : "'$audioaplayname'"
+, "audioaplayname" : "'$( getContent $dirsystem/audio-aplayname )'"
 , "hostname"       : "'$( hostname )'"
 , "i2smodule"      : "'$( getContent $dirsystem/audio-i2smodule )'"
 , "ip"             : "'$( ipAddress )'"
