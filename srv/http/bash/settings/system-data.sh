@@ -97,12 +97,6 @@ $soc $dot $( free -h | awk '/^Mem/ {print $2}' | sed -E 's|(.i)| \1B|' )<br>\
 $cpus @ $speed"
 	echo $system > $dirshm/system
 fi
-# i2smodule
-if [[ -e $dirsystem/audio-aplayname && -e $dirsystem/audio-output ]]; then
-	audioaplayname=$( < $dirsystem/audio-aplayname )
-	audiooutput=$( < $dirsystem/audio-output )
-	i2smodule=$( grep -q "$audiooutput.*$audioaplayname" /srv/http/assets/data/system-i2s.json && echo true )
-fi
 ##########
 data+=$( dataActive bluetooth nfs-server rotaryencoder smb )
 ##########
@@ -114,9 +108,8 @@ storage=$( $dirsettings/system-storage.sh )
 data+='
 , "audio"          : '$( grep -qE -m1 '^dtparam=audio=on|vc4-kms-v3d$' $file_config && echo true )'
 , "audioaplayname" : "'$audioaplayname'"
-, "audiooutput"    : "'$audiooutput'"
 , "hostname"       : "'$( hostname )'"
-, "i2smodule"      : '$i2smodule'
+, "i2smodule"      : "'$( getContent $dirsystem/audio-i2smodule )'"
 , "ip"             : "'$( ipAddress )'"
 , "lan"            : '$( [[ $( netDevice e ) ]] && echo true )'
 , "list"           : { "storage": '$storage' }

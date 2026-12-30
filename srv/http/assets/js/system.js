@@ -338,7 +338,7 @@ var UTIL          = {
 		, selected : () => {
 			$( '#i2smodule option' ).each( ( i, el ) => { // for 1 value : multiple names
 				var $this = $( el );
-				if ( $this.text() === S.audiooutput && $this.val() === S.audioaplayname ) {
+				if ( $this.text() === S.i2smodule ) {
 					$this.prop( 'selected', true );
 					return false
 				}
@@ -347,7 +347,7 @@ var UTIL          = {
 		, show     : () => {
 			$( '#divi2s' ).addClass( 'hide' );
 			$( '#divi2smodule' ).removeClass( 'hide' );
-			$( '#setting-i2smodule' ).toggleClass( 'hide', ! S.i2smodule );
+			$( '#setting-i2smodule' ).toggleClass( 'hide', S.i2smodule === '' );
 		}
 	}
 	, lcdchar       : {
@@ -955,7 +955,7 @@ function renderPage() {
 	if ( $( '#i2smodule option' ).length > 2 ) {
 		UTIL.i2smodule.selected();
 	} else {
-		$( '#i2smodule' ).html( option + ( S.audiooutput || '(None / Auto detect)' ) +'</option>' );
+		$( '#i2smodule' ).html( option + ( S.i2smodule || '(None / Auto detect)' ) +'</option>' );
 	}
 	UTIL.i2smodule[ S.i2smodule ? 'show' : 'hide' ]();
 	[ 'bluetooth', 'wlan' ].forEach( id => {
@@ -1116,7 +1116,7 @@ $( '#i2smodule' ).on( 'input', function() {
 	var output    = $( this ).find( ':selected' ).text();
 	var icon      = 'i2smodule';
 	var title     = 'Audio - I²S';
-	if ( aplayname === S.audioaplayname && output === S.audiooutput ) return
+	if ( aplayname === S.i2smodule ) return
 
 	if ( aplayname === 'cirrus-wm5102' ) {
 		UTIL.wm5102();
