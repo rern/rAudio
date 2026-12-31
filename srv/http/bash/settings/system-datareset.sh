@@ -8,28 +8,32 @@ args2var "$1"
 
 ! playerActive mpd && playerStop
 # config.txt
-config="\
+if [[ ! -e /boot/kernel.img ]]; then
+	cat << EOF > /boot/config.txt
 disable_overscan=1
 disable_splash=1
-dtparam=audio=on
 dtparam=sd_poll_once=on
-hdmi_force_hotplug=1
+dtoverlay=vc4-kms-v3d
 max_usb_current=1
-usb_max_current_enable=1"
-[[ -e /boot/kernel.img ]] && config+="
+usb_max_current_enable=1
+EOF
+	usbMaxCurrent
+else
+	cat << EOF > /boot/config.txt
 force_turbo=1
 gpu_mem=32
-hdmi_drive=2
-over_voltage=2"
-echo "$config" > /boot/config.txt
-usbMaxCurrent
+dtoverlay=vc4-kms-v3d
+over_voltage=2
+EOF
+fi
 # cmdline.txt
+headphones=snd_bcm2835.enable_headphones=1
 if [[ -e /bin/firefox ]]; then
-	sed -i 's/tty1/tty3 quiet loglevel=0 logo.nologo vt.global_cursor_default=0/' /boot/cmdline.txt
+	sed -i "s/tty.*/tty3 quiet loglevel=0 logo.nologo vt.global_cursor_default=0 $headphones" /boot/cmdline.txt
 	systemctl disable getty@tty1
 	systemctl enable bootsplash localbrowser
 else
-	config=$( sed '/hdmi_force_hotplug/ d' <<< $config )
+	sed -i "s/tty.*/tty1 $headphones" /boot/cmdline.txt
 fi
 # accesspoint
 sed -i -E -e 's/(Passphrase=).*/\1raudioap/
@@ -59,8 +63,6 @@ sed -i '/read only = no/ d' smbconf=/etc/samba/smb.conf
 mv -f /etc/shairport-sync.conf{.default,}
 # spotifyd
 mv -f /etc/spotifyd.conf{.default,}
-# tft lcd
-sed -i 's/fb1/fb0/' /etc/X11/xorg.conf.d/99-fbturbo.conf
 # hostname
 $dirsettings/system.sh 'hostname
 rAudio

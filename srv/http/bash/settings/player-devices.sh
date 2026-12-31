@@ -7,53 +7,76 @@
 # card 1: Headphones [bcm2835 Headphones], device 0: bcm2835 Headphones [bcm2835 Headphones]
 
 ### cat /proc/asound/cards
-# 0 [b1             ]: bcm2835_hdmi - bcm2835 HDMI 1
-#                      bcm2835 HDMI 1
-# 1 [Headphones     ]: bcm2835_headpho - bcm2835 Headphones
+# 0 [Headphones     ]: bcm2835_headpho - bcm2835 Headphones
 #                      bcm2835 Headphones
-# 2 [Loopback       ]: Loopback - Loopback
-#                      Loopback 1
-# 3 [Device         ]: USB-Audio - Generic USB Audio Device
+# 1 [sndrpirpidac   ]: RPi-simple - snd_rpi_rpi_dac
+#                      snd_rpi_rpi_dac
+# 2 [vc4hdmi0       ]: vc4-hdmi - vc4-hdmi-0
+#                      vc4-hdmi-0
+# 3 [vc4hdmi1       ]: vc4-hdmi - vc4-hdmi-1
+#                      vc4-hdmi-1
+# 4 [Device         ]: USB-Audio - Generic USB Audio Device
 #                      Generic USB Audio Device at usb-0000:01:00.0-1.3, full speed
 
-#>N [CARD_ID        ]: DEVICE_ID - NAME
-#>hwaddress=hw:1,0 # or hw:Headphones:0
+# N [CARD_ID        ]: DRIVER - NAME
+#                      LONG NAME
 
-outputdevice=$( getContent $dirsystem/audio-output )
-lines=$( sed -n -E '/^   *|Loopback/! {s/^ |\[.*- //g; s/bcm2835/On-board/; p}' /proc/asound/cards ) # N name_of_card
-while read line; do
-	CARD=${line:0:1}
-	[[ $line != *On-board* && $outputdevice ]] && NAME=$outputdevice || NAME=${line:2} # last card - not on-board
-	file_usbmixer=/proc/asound/card$CARD/usbmixer
-	if [[ -e $file_usbmixer ]]; then
-		usbmixer=$( sed -n -E '/^Card/ {s/^Card: | at .*//g; p}' $file_usbmixer )
-		if [[ $usbmixer ]]; then
-			NAME=$usbmixer
-			if [[ $NAME == $outputdevice ]]; then
-				usbcard=$CARD
-				usbname=$NAME
-			fi
-		fi
-	fi
-	lastword=$( awk '{print $NF}' <<< $NAME )
-	[[ $lastword == *-* && $lastword =~ ^[a-z0-9-]+$ ]] && NAME=$( sed 's/ [^ ]*$//' <<< $NAME )
-	card_name+="$CARD^$NAME"$'\n'
-	LISTDEVICE+=', "'$NAME'": "hw:'$CARD'"'
-done <<< $lines
+# device:
+# - hw:N
+# - hdmi:CARD=vc4hdmiI
+#    - hdmi only (vc4-kms-v3d driver)
+#    - vc4hdmi without I - single port, not rpi 4, 5
 
-if [[ $usbcard ]]; then
-	CARD=$usbcard
-	NAME=$usbname
-elif [[ $outputdevice ]]; then # otherwise last card
-	c_n=$( grep "$outputdevice$" <<< $card_name )
-	if [[ $c_n ]]; then
-		CARD=${c_n/^*}
-		NAME=$outputdevice
-	else
-		rm -f $dirsystem/audio-output # remove if not exist any more
-	fi
+devices=$( awk -v i2smodule="$( getContent $dirsystem/i2smodule )" '
+	!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
+		card = m[1]; driver = m[2]; name = m[3]
+		sub(/ +$/, "", name)
+		if (name ~ /^vc4-hdmi/) {
+			sub(/^vc4-hdmi-?/, "", name)
+			device = "hdmi:CARD=vc4hdmi" name
+			type   = "hdmi"
+			name   = (name == "" ? "HDMI" : "HDMI " name)
+		} else {
+			device = "hw:" card
+			if (name ~ /^bcm2835/) {
+				type = "3.5mm"
+				gsub(/bcm2835/, "On-board", name)
+			} else if (driver == "USB-Audio") {
+				type = "usb"
+			} else {
+				type = "i2s"
+				if (i2smodule != "") name = i2smodule
+			}
+		}
+		jname = name
+		gsub(/["\\]/, "\\\\&", jname)
+		json = json (n ? ", " : "") "\"" jname "\": \"" device "\""
+		lines[++n] = type " " card " " device " " name
+	}
+	END {
+		for (i = 1; i <= n; i++) print lines[i]
+		print "{" json "}"
+	}' /proc/asound/cards )
+	
+tail -n 1 <<< $devices > $dirshm/devices # { "name": "device", ... }
+if [[ $USBDAC_ON ]]; then # $USBDAC_* from player-conf.sh
+	read _ CARD _ NAME < <( grep ^usb <<< $devices | tail -n 1 )
+	mv $dirsystem/audio_device{,.backup} # for restore on $USBDAC_OFF
+	echo $NAME > $dirsystem/audio_device
+else
+	[[ $USBDAC_OFF ]] && mv $dirsystem/audio_device{.backup,} &> /dev/null
+	audio_device=$( getContent $dirsystem/audio_device ) # set by select devices
+	read _ CARD _ NAME < <( grep "$audio_device$" <<< $devices )
+fi
+if [[ ! $CARD ]]; then
+	read _ CARD _ NAME < <( grep ^i2s <<< $devices )
+	[[ ! $CARD ]] && read _ CARD _ NAME < <( head -n 1 <<< $devices ) # 1st card
 fi
 
+cat << EOF > /etc/asound.conf # set default to be able to run amixer (in case $CARD missing)
+defaults.pcm.card $CARD
+defaults.ctl.card $CARD
+EOF
 amixer=$( amixer -c $CARD scontents )
 if [[ $amixer ]]; then
 	amixer=$( grep -A1 ^Simple <<< $amixer \
@@ -96,6 +119,6 @@ name="$NAME"
 mixer="$MIXER"
 mixertype=$MIXERTYPE
 EOF
-echo "{ ${LISTDEVICE:1} }" > $dirshm/devices
+
 file=$dirsystem/mixernone
 [[ $MIXERTYPE == none || ( ! $MIXER && -e $dirsystem/camilladsp ) ]] && touch $file || rm -f $file

@@ -12,6 +12,7 @@ commonVariables( [
 		, 'SoX Resampler'     => ''
 		, 'Volume'            => ''
 		, 'Volume Control'    => ''
+		, 'Volume Limit'      => 'volumelimit'
 	]
 	, 'menus'   => []
 	, 'tabs'    => [ 'features', 'library', 'playback', 'system' ]
@@ -44,7 +45,7 @@ $body      = [
 	[
 		  'id'       => 'bluealsa'
 		, 'label'    => 'Bluetooth'
-		, 'sub'      => 'bluealsa-cli'
+		, 'sub'      => 'bluealsa'
 		, 'icon'     => 'btsender'
 		, 'status'   => true
 		, 'input'    => 'bluealsa'
@@ -68,9 +69,6 @@ EOF
 		, 'sub'      => 'aplay'
 		, 'status'   => true
 		, 'input'    => 'device'
-		, 'help'     => <<< EOF
-Note: HDMI may not be available unless connect before boot.
-EOF
 	]
 	, [
 		  'id'       => 'mixer'
@@ -124,7 +122,7 @@ Disable all manipulations for bit-perfect stream from MPD to DAC output.
 	· $L->output$L->volumecontrol
 	· $L->volume All options
 	· $L->options$L->soxresampler
-	· $T->features$L->signalprocessors
+	· $T->features$L->signalprocessors $L->volumelimit
 EOF
 	]
 	, [

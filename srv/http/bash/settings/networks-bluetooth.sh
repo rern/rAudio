@@ -100,7 +100,7 @@ if [[ $CMD != cmd ]]; then # (paired device) from bluetooth.rules - no connect/d
 	prev=$( getContent $dirshm/Connected )
 	for i in {1..5}; do
 		sleep 1
-	d=$( diff <( echo "$prev" ) <( bt.connected ) | grep -E '^[<>]' )
+		d=$( diff <( echo "$prev" ) <( bt.connected ) | grep -E '^[<>]' )
 		[[ $d ]] && break
 	done
 	if [[ $d ]]; then
@@ -150,7 +150,7 @@ elif [[ $ACTION == disconnect || $ACTION == forget ]]; then
 	fi
 fi
 
-if [[ $ACTION == connect ]]; then
+if [[ $ACTION == connect || $ACTION == pair ]]; then
 	bt.pcm
 	echo $MAC > $dirshm/$TYPE
 	if [[ $TYPE == source ]]; then

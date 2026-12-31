@@ -94,34 +94,42 @@ audioCDplClear() {
 		pushPlaylist
 	fi
 }
+cdVendorModel() {
+	local model vendor
+	read -r vendor < /sys/class/block/sr0/device/vendor
+	read -r model  < /sys/class/block/sr0/device/model
+	if [[ ! $vendor && ! $model ]]; then
+		echo 'CD drive'
+	elif [[ $vendor && $model ]]; then
+		echo $vendor - $model
+	else
+		echo $vendor$model
+	fi
+}
 color() {
 	filecss=/srv/http/assets/css/colors.css
 	css=$( < $filecss )
 	hslcd=$( sed -n '/^\t*--cd/ {s/.*(//; s/[^0-9,]//g; s/,/ /g; p}' <<< $css )
-	cd=( $hslcd )
+	read h s l <<< $hslcd
 	ml=$( sed -n '/^\t*--ml/ {s/.*ml/,/; s/ .*//; p}' <<< $css )
 	[[ $LIST ]] && echo '{
-  "cd"     : { "h": '${cd[0]}', "s": '${cd[1]}', "l": '${cd[2]}' }
+  "cd"     : { "h": '$h', "s": '$s', "l": '$l' }
 , "custom" : '$( [[ -e $dirsystem/color ]] && echo true || echo false )'
 , "ml"     : [ '${ml:1}' ]
 }' && return
-# --------------------------------------------------------------------
+#...............................................................................
 	filecolor=$dirsystem/color
 	if [[ $HSL ]]; then
+		read h s l <<< $HSL
 		echo $HSL > $filecolor
-		HSL=( $HSL )
 	else
 		[[ $RESET ]] && rm -f $filecolor
 		if [[ -e $filecolor ]]; then
-			HSL=( $( < $filecolor ) )
+			read h s l < $filecolor
 		else
-			HSL=( $hslcd )
 			DEFAULT=1
 		fi
 	fi
-	h=${HSL[0]}
-	s=${HSL[1]}
-	l=${HSL[2]}
 	regex="\
 s/(--h *: ).*/\1$h;/
 s/(--s *: ).*/\1$s%;/"
@@ -363,14 +371,14 @@ playerActive() {
 }
 playback() {
 	(( $( mpc status %length% ) == 0 )) && return
-# --------------------------------------------------------------------
+#...............................................................................
 	if ! playerActive mpd; then
 		playerStop
 		return
-# --------------------------------------------------------------------
+#...............................................................................
 	fi
 	radioStop
-	[[ ! $ACTION ]] && ACTION=$1 # rotaryencoder.sh, bluetooth-button.sh
+	[[ $1 ]] && ACTION=$1 # rotaryencoder.sh, bluetooth-button.sh
 	if [[ $ACTION == play ]]; then
 		mpc -q play $POS
 		if audioCDtrack; then
@@ -391,7 +399,7 @@ playback() {
 		mpc -q $ACTION
 	fi
 	[[ ! -e $dirsystem/snapclientserver ]] && return
-# --------------------------------------------------------------------
+#...............................................................................
 	# snapclient
 	if [[ $ACTION == play ]]; then
 		sleep 2 # fix stutter
@@ -487,7 +495,7 @@ pushNfsServer() {
 pushPlaylist() {
 	local b buffer data
 	[[ -e $dirshm/pushplaylist ]] && return
-# --------------------------------------------------------------------
+#...............................................................................
 	touch $dirshm/pushplaylist
 	if [[ $( mpc status %length% ) == 0 ]]; then
 		pushData playlist '{ "blank": true }'
@@ -590,6 +598,9 @@ statePlay() {
 urldecode() { # for webradio url to filename
 	: "${*//+/ }"
 	echo -e "${_//%/\\x}"
+}
+usbVendorModel() {
+	lsblk -no PATH,VENDOR,MODEL | grep -v '\s$'
 }
 volume() {
 	local diff type val values
@@ -756,5 +767,14 @@ webradioCount() {
 xExportEnv() {
 	export DISPLAY=:0
 	export XAUTHORITY=/root/.Xauthority
-	[[ $1 ]] && xset dpms force $1 # on / off
+	[[ ! $1 ]] && return
+#...............................................................................
+	if [[ $1 == toggle ]]; then
+		xset q | grep -m1 -q 'Monitor is On' && state=off || state=on
+		echo Screen $state
+	else
+		state=$1
+	fi
+	xset dpms force $state
+	pushData screenoff '{ "state": "'$state'" }'
 }

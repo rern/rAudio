@@ -48,18 +48,21 @@ elif [[ -e /boot/accesspoint ]]; then
 	mv -f /boot/accesspoint $dirsystem/ap
 fi
 # pre-configure <<<-----------------------------------------------------------
-if [[ -L /var/lib/alsa ]]; then # hard power off
-	rm -f /var/lib/alsa
-	alsactl store
+if [[ -L /var/lib/alsa || ! -e /var/lib/alsa ]]; then
+	HARD_OFF=1
+	rm -rf /var/lib/alsa
+	mkdir /var/lib/alsa
+	alsactl store &> /dev/null
+	[[ $( getVar state /var/lib/mpd/mpdstate ) != stop ]] && sed -i 's/^state: .*/state: stop/' /var/lib/mpd/mpdstate
 fi
 mv /var/lib/alsa $dirshm # move to ram
 ln -s $dirshm/alsa /var/lib
 if [[ -e $dirsystem/bluetooth ]]; then
 	modprobe hci_uart
-	systemctl start bluetooth
 else
 	rmmod hci_uart &> /dev/null
 fi
+[[ $( rfkill list bluetooth ) ]] && systemctl start bluetooth
 [[ -e $dirsystem/soundprofile ]] && $dirsettings/system.sh soundprofileset
 dirbacklight=/sys/class/backlight/rpi_backlight
 if [[ -d $dirbacklight ]]; then
@@ -71,7 +74,7 @@ fi
 
 mkdirRW $dirshm/online
 echo mpd > $dirshm/player
-lsmod | grep -q -m1 brcmfmac && touch $dirshm/onboardwlan
+[[ -d /sys/module/brcmfmac ]] && touch $dirshm/onboardwlan
 
 netctllist=$( netctl list )
 if [[ -e $dirsystem/ap ]]; then
@@ -125,19 +128,29 @@ fi
 $dirsettings/player-conf.sh &> /dev/null
 touch $dirshm/{startup,status.json}
 
-[[ $( < $dirshm/fn_volume ) == volumeMpd ]] && volumeMpdRestore
-[[ -e $dirsystem/volumelimit ]] && volume.set $( getVar startup $dirsystem/volumelimit.conf )
-
-pushStatus
+if [[ ! -e $dirsystem/mixernone ]]; then
+	if [[ -e $dirsystem/volumelimit ]]; then
+		volume.set $( getVar startup $dirsystem/volumelimit.conf )
+	elif [[ $HARD_OFF ]]; then
+		volume.set 25
+	elif [[ -e $dirsystem/volume ]]; then
+		volume.set $( $dirsystem/volume )
+		rm $dirsystem/volume
+	fi
+fi
 $dirbash/status -B '{ "channel": "startup" }'
 
-if [[ -e $dirsystem/autoplay ]]; then
-	grep -q startup $dirsystem/autoplay.conf && playback
+if [[ -e $dirsystem/autoplay && $( getVar startup $dirsystem/autoplay.conf ) ]]; then
+	! statePlay && playback play
+else
+	pushStatus
 fi
 [[ -e /boot/startup.sh ]] && /boot/startup.sh
 
 udevil clean
-lsblk -no path,vendor,model | grep -v ' $' > $dirshm/lsblkusb
+compgen -G /dev/sd* > /dev/null && usbVendorModel > $dirshm/usbvendormodel
+compgen -G /dev/sr* > /dev/null && cdVendorModel > $dirshm/cdvendermodel
+
 if [[ ! -e $diraddons/update ]] && ipOnline 8.8.8.8; then
 	[[ $EXPAND ]] && timezoneAuto
 	data=$( curl -sL $https_addonslist )

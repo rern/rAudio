@@ -96,7 +96,7 @@ localbrowser )
   "values"     : '$( conf2json $dirsystem/localbrowser.conf )'
 , "brightness" : '$( getContent /sys/class/backlight/rpi_backlight/brightness false )'
 }'
-	cp $dirsystem/localbrowser.conf /tmp
+	cp $dirsystem/localbrowser.conf $dirshm
 	;;
 monitor )
 	if grep -q -m1 dsi-ili9881-5inch $file_config; then
@@ -133,31 +133,21 @@ nfsserver )
 	echo "{ ${data:1} }"
 	;;
 packagelist )
-	filepackages=/tmp/packages
-	if [[ ! -e $filepackages ]]; then
-		pacmanqi=$( pacman -Qi | grep -E '^Name|^Vers|^Desc|^URL' )
-		while read line; do
-			case ${line:0:3} in
-			Nam ) name=$line;;
-			Ver ) version=$line;;
-			Des ) description=$line;;
-			URL ) url=$line
-				  lines+="\
-$url
-$name
-$version
-$description
-"
-;;
-			esac
-		done <<< $pacmanqi
-		sed -E 's|^URL.*: (.*)|<a href="\1" target="_blank">|
-				s|^Name.*: (.*)|\1</a> |
-				s|^Vers.*: (.*)|<gr>\1</gr>|
-				s|^Desc.*: (.*)| - \1<br>|' <<< $lines \
-				> /tmp/packages
-	fi
-	grep -B1 -A2 --no-group-separator ^${2,} $filepackages
+	pacman -Qq \
+		| grep ^${2,} \
+		| xargs -r pacman -Qi \
+		| awk '
+			/^Name /        { sub(/^[^:]+: /, ""); name = $0 }
+			/^Version /     { sub(/^[^:]+: /, ""); ver  = $0 }
+			/^Description / { sub(/^[^:]+: /, ""); desc = $0 }
+			/^URL /         {
+								sub(/^[^:]+: /, "")
+								if ( $0 == "None" )
+									printf "%s <gr>%s</gr> - %s<br>\n", name, ver, desc
+								else
+									printf "<a href=\"%s\" target=\"_blank\">%s</a> <gr>%s</gr> - %s<br>\n", $0, name, ver, desc
+							}
+		'
 	;;
 reboot )
 	if [[ -e $dirshm/reboot ]]; then

@@ -19,12 +19,9 @@ $( cat $dirmpd/albumignore )
 	;;
 audio )
 	echo "\
-<bll># aplay -l | grep bcm2835</bll>
-$( aplay -l 2> /dev/null | grep bcm2835 || echo '(No audio devices)' )"
-	;;
-bluealsa )
-	dbuspath=$( bluealsactl list-pcms | grep /sink$ )
-	statusCmd "bluealsactl info $dbuspath"
+<bll># aplay -l | grep -E 'bcm2835|vc4-hdmi'</bll>
+$( aplay -l | grep -E 'bcm2835|vc4-hdmi' || echo '(On-board audio not found)' )
+"
 	;;
 bluetooth )
 	statusCmd 'rfkill list bluetooth'
@@ -35,7 +32,7 @@ btmixer )
 	statusCmd 'amixer -MD bluealsa'
 	;;
 device )
-	. <( grep ^card $dirshm/output )
+	. $dirshm/output
 	if statePlay; then
 		cmd="cat /proc/asound/card$card/pcm*p/sub*/hw_params"
 		echo "\
@@ -105,21 +102,15 @@ lan )
 	statusCmd "ip -s link show dev $lan"
 	;;
 mixer )
-	cmd='amixer scontents'
-	devices="\
-<bll># $cmd</bll>"
-	card=$( getVar card $dirshm/output )
-	aplayname=$( aplay -l | awk -F'[][]' '/^card $card/ {print $2}' )
-	if [[ $aplayname != RPi-Cirrus ]]; then
-		mixers=$( $cmd )
-		[[ ! $mixers ]] && mixers="<gr>(card $card: no mixers)</gr>"
-		devices+="
-$mixers"
+	if grep -q cirrus-wm5102 /boot/config.txt; then
+		mixers="(cirrus-wm5102 custom controls)"
 	else
-		devices+="
-(custom controls)"
+		mixers=$( amixer scontents )
+		[[ ! $mixers ]] && mixers='<gr>(no mixers)</gr>'
 	fi
-	echo "$devices"
+	echo "\
+<bll># amixer scontents</bll>
+$mixers"
 	;;
 mpdignore )
 	files=$( < $dirmpd/mpdignorelist )
@@ -138,10 +129,16 @@ nonutf8 )
 	cat $dirmpd/nonutf8
 	;;
 output )
-	statusCmd 'aplay -l | grep ^card'
-	[[ -e $dirshm/sink ]] && echo && statusCmd 'bluealsa-aplay -L'
-	echo
-	statusCmd 'cat /etc/asound.conf'
+	status="\
+$( statusCmd 'aplay -l | grep ^card' )
+"
+	[[ -e $dirshm/sink ]] && status+="
+$( statusCmd 'bluealsa-aplay -L' )
+"
+	status+="
+$( statusCmd 'cat /etc/asound.conf' )
+"
+	echo "$status"
 	;;
 status )
 	filebootlog=/tmp/bootlog
@@ -151,12 +148,13 @@ status )
 	startupfinished=$( eval $cmd )
 	if grep -q 'Startup finished' <<< $startupfinished; then
 		cmd1='journalctl -b'
-		echo "\
+		cat << EOF | tee $filebootlog
 <bll># $cmd</bll>
 $startupfinished
 
 <bll># $cmd1</bll>
-$( eval $cmd1 | sed -n '1,/Startup finished.*kernel/ p' )" | tee $filebootlog
+$( eval $cmd1 | sed -n '1,/Startup finished.*kernel/ p' )
+EOF
 	else
 		eval $cmd1
 	fi

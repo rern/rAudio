@@ -20,7 +20,7 @@ snapclientEnable() {
 	[[ -e $dirmpdconf/snapserver.conf ]] && touch $dirsystem/snapclientserver
 }
 wlanDisable() {
-	lsmod | grep -q brcmfmac && $dirsettings/system.sh wlan$'\n'OFF
+	[[ -d /sys/module/brcmfmac ]] && $dirsettings/system.sh wlan$'\n'OFF
 }
 
 case $CMD in
@@ -97,13 +97,11 @@ login )
 	pushSubmenu lock $( [[ -e $dirsystem/login ]] && echo true || echo false )
 	;;
 mouse )
-	file_last=$dirshm/mouse
-	now=$( date +%s%3N )
-	[[ -e $file_last ]] && last=$( < $file_last ) || last=0
-	if (( $(( now - last )) > 1000 )); then # 1s throttle udev.rules events
-		echo $now > $file_last
-		systemctl is-enabled localbrowser && systemctl restart bootsplash localbrowser
-	fi
+	[[ -e $dirshm/mouse ]] || ! systemctl -q is-enabled localbrowser && exit
+#-------------------------------------------------------------------------------
+	touch $dirshm/mouse
+	systemctl restart bootsplash localbrowser
+	rm -f $dirshm/mouse
 	;;
 multiraudio )
 	enableFlagSet
@@ -134,11 +132,7 @@ multiraudioreset )
 	pushSubmenu multiraudio false
 	;;
 screentoggle )
-#	[[ $( vcgencmd display_power ) == display_power=1 ]] && toggle=0 || toggle=1
-#	vcgencmd display_power $toggle # hdmi
-	xset q | grep -m1 -q 'Monitor is On' && onoff=off || onoff=on
-	xExportEnv $onoff
-	echo Screen $onoff
+	xExportEnv toggle
 	;;
 scrobblekey )
 	. <( grep -E -m2 'apikeylastfm|sharedsecret' /srv/http/assets/js/main.js | sed 's/.*, //; s/ *: /=/' )
@@ -154,11 +148,11 @@ scrobblekey )
 		http://ws.audioscrobbler.com/2.0 )
 	[[ $response =~ error ]] && jq -r .message <<< $response && exit
 # --------------------------------------------------------------------
-	echo "\
+	cat << EOF > $dirsystem/scrobblekey
 apikey=$apikeylastfm
 sharedsecret=$sharedsecret
 sk=$( jq -r .session.key <<< $response )
-" > $dirsystem/scrobblekey
+EOF
 	pushData refresh '{ "scrobblekey": true }'
 	;;
 scrobblekeyremove )
@@ -285,9 +279,8 @@ spotifytoken )
 		exit
 # --------------------------------------------------------------------
 	fi
-	tokens=( $( jq -r .refresh_token,.access_token <<< $tokens ) )
-	echo "refreshtoken=${tokens[0]}" >> $dirsystem/spotifykey
-	echo ${tokens[1]} > $dirshm/spotify/token
+	echo "refreshtoken=$( jq -r .refresh_token <<< $tokens )" >> $dirsystem/spotifykey
+	jq -r .access_token <<< $tokens > $dirshm/spotify/token
 	echo $(( $( date +%s ) + 3550 )) > $dirshm/spotify/expire
 	CMD=spotifyd
 	serviceRestartEnable
@@ -303,16 +296,9 @@ startx )
 	if [[ $ONWHILEPLAY ]]; then
 		statePlay && xset -dpms || xset +dpms
 	fi
-	file=/proc/bus/input/devices
-	if ! grep -q "Handlers=.*mouse" $file \
-		|| grep -q -m1 'Name=.*[Tt]ouch' $file \
-		|| grep -q -m1 'ABS=' $file; then
-		cursor='-use_cursor no'
-	fi
-	matchbox-window-manager $cursor &
-	export $( dbus-launch )
 	export MOZ_USE_XINPUT2=1
-	firefox --kiosk --private-window http://localhost
+	xdotool search --sync --onlyvisible --class firefox windowmove 0 0 windowsize 100% 100% &
+	exec firefox --kiosk http://localhost
 	;;
 stoptimer )
 	enableFlagSet

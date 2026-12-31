@@ -4,6 +4,7 @@ commonVariables( [
 	, 'labels'  => [
 		  'Equalizer'     => 'equalizer'
 		, 'DSP'           => 'camilladsp'
+		, 'No Volume'     => ''
 		, 'Server rAudio' => 'nfsserver'
 		, 'Shared Data'   => 'networks'
 		, 'Wi-Fi'         => 'wifi'
@@ -218,10 +219,6 @@ EOF
  · Rotate - TFT 3.5" LCD needs reboot.
  · Screen off: $M->screenoff (Backlight still on - no energy saved)
  · Mouse pointer: Plug and play
-
-Note:
- · Connect display to rAudio before boot. Otherwise reboot required.
- · Dual HDMI ports - Use HDMI0
 EOF
 	]
 	, [
@@ -323,6 +320,7 @@ EOF
 	, [
 		  'id'       => 'volumelimit'
 		, 'label'    => 'Volume Limit'
+		, 'disabled' => $L->novolume.$isenabled
 		, 'help'     => 'Startup volume level and maximum volume limit.'
 	]
 ];

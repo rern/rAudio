@@ -2,19 +2,10 @@ W.reboot          = data => {
 	BANNER( data.id, $( '#div'+ data.id +' .col-l .label' ).text(), 'Reboot required', 5000 );
 }
 W.storage         = data => {
-	if ( 'formatting' in data ) {
-		S.formatting   = data.formatting;
-		$( '#storage li' )
-			.filter( '[ data-id="'+ S.formatting +'"]' )
-			.find( 'i' )
-			.addClass( 'blink' );
-	} else {
-		S.formatting   = false;
-		S.list.storage = data.storage;
-		UTIL.renderStorage();
-		COMMON.statusToggle( 'refresh' );
-		if ( ! $( '#codestorage' ).hasClass( 'hide' ) ) STATUS( 'storage' );
-	}
+	S.list.storage = data.storage;
+	UTIL.renderStorage();
+	COMMON.statusToggle( 'refresh' );
+	if ( ! $( '#codestorage' ).hasClass( 'hide' ) ) STATUS( 'storage' );
 }
 
 var CONFIG        = {
@@ -109,7 +100,7 @@ var CONFIG        = {
 	}
 	, bluetooth     : values => BLUETOOTH( values )
 	, i2smodule     : () => {
-		if ( S.audioaplayname === 'cirrus-wm5102' ) {
+		if ( /WM5102|^Wolfson/.test( S.i2smodule ) ) {
 			UTIL.wm5102();
 		} else {
 			SETTING( 'i2smodule', values => {
@@ -347,7 +338,7 @@ var UTIL          = {
 		, selected : () => {
 			$( '#i2smodule option' ).each( ( i, el ) => { // for 1 value : multiple names
 				var $this = $( el );
-				if ( $this.text() === S.audiooutput && $this.val() === S.audioaplayname ) {
+				if ( $this.text() === S.i2smodule ) {
 					$this.prop( 'selected', true );
 					return false
 				}
@@ -356,7 +347,7 @@ var UTIL          = {
 		, show     : () => {
 			$( '#divi2s' ).addClass( 'hide' );
 			$( '#divi2smodule' ).removeClass( 'hide' );
-			$( '#setting-i2smodule' ).toggleClass( 'hide', ! S.i2smodule );
+			$( '#setting-i2smodule' ).toggleClass( 'hide', S.i2smodule === '' );
 		}
 	}
 	, lcdchar       : {
@@ -832,13 +823,8 @@ var UTIL          = {
 			var source = list.source;
 			var size   = list.size;
 			var cls    = list.mounted ? 'mounted' : 'profile';
-			if ( size[ 0 ] === 'u' ) cls += ' unformat';
 			if ( S.nfsserver ) cls += ' server';
-			if ( source.replace( /.*:/, '' ) === '/mnt/MPD/NAS' ) {
-				cls += ' client';
-			} else if ( source === S.formatting ) {
-				icon += ' blink';
-			}
+			if ( source.replace( /.*:/, '' ) === '/mnt/MPD/NAS' ) cls += ' client';
 			html      += '<li class="'+ cls +' '+ icon +'" data-id="'+ source +'" data-mountpoint="'+ ( mp || size ) +'">'+ ICON( icon );
 			if ( mp )     html +='<dot></dot>'+ mp.slice( 9 );
 			if ( fs )     html += ' <c>'+ fs +'</c>';
@@ -906,16 +892,13 @@ var UTIL          = {
 			} );
 		}
 	}
-	, warnFormat    : () => {
-		BANNER( 'format blink', 'Local Storage', 'Formatting ...', 6000 );
-	}
 	, wm5102        : () => {
 		SETTING( 'audio-wm5102', data => {
-			var icon   = 'i2s';
-			var output = $( '#i2smodule' ).find( ':selected' ).text();
+			var icon      = 'i2s';
+			var i2smodule = $( '#i2smodule' ).find( ':selected' ).text();
 			INFO( {
 				  icon         : icon
-				, title        : output
+				, title        : i2smodule
 				, list         : [ 'Output', 'select', {
 					  Headphones : 'HPOUT1 Digital'
 					, 'Line out' : 'HPOUT2 Digital'
@@ -926,8 +909,8 @@ var UTIL          = {
 				, values       : data.outputtype
 				, checkchanged : S.i2smodule
 				, ok           : () => {
-					NOTIFY( icon, output, 'Change ...' );
-					BASH( [ 'i2smodule', 'cirrus-wm5102', output, _INFO.val(), 'CMD APLAYNAME OUTPUT OUTPUTTYPE' ] );
+					NOTIFY( icon, i2smodule, 'Change ...' );
+					BASH( [ 'i2smodule', 'cirrus-wm5102', i2smodule, _INFO.val(), 'CMD DRIVER I2SMODULE OUTPUT' ] );
 				}
 			} );
 		} );
@@ -968,12 +951,11 @@ function renderPage() {
 	} else {
 		$( '#divbluetooth' ).parent().addClass( 'hide' );
 	}
-	$( '#audio' ).toggleClass( 'disabled', ! S.audiocards );
 	var option = '<option></option><option selected>';
 	if ( $( '#i2smodule option' ).length > 2 ) {
 		UTIL.i2smodule.selected();
 	} else {
-		$( '#i2smodule' ).html( option + ( S.audiooutput || '(None / Auto detect)' ) +'</option>' );
+		$( '#i2smodule' ).html( option + ( S.i2smodule || '(None / Auto detect)' ) +'</option>' );
 	}
 	UTIL.i2smodule[ S.i2smodule ? 'show' : 'hide' ]();
 	[ 'bluetooth', 'wlan' ].forEach( id => {
@@ -1100,20 +1082,10 @@ $( '.img' ).on( 'click', function() {
 } );
 $( '.refresh' ).on( 'click', UTIL.refresh );
 $( '.addnas' ).on( 'click', function() {
-	if ( S.formatting ) {
-		UTIL.warnFormat();
-		return
-	}
-
 	SW = { icon: 'networks' }
 	UTIL.mount.mount();
 } );
 $( '#storage' ).on( 'click', 'li', function( e ) {
-	if ( S.formatting ) {
-		UTIL.warnFormat();
-		return
-	}
-
 	var $li = $( this );
 	if ( $li.hasClass( 'client' ) ) {
 		BANNER( 'networks', 'Shared Data', 'Server rAudio client' );
@@ -1127,35 +1099,34 @@ $( '#storage' ).on( 'click', 'li', function( e ) {
 		$( '#menu .info' ).removeClass( 'hide' );
 	} else {
 		var c = {};
-		[ 'mounted', 'networks', 'server', 'shareddata', 'unformat', 'usb' ].forEach( k => {
+		[ 'mounted', 'networks', 'server', 'shareddata', 'usb' ].forEach( k => {
 			c[ k ] = $li.hasClass( k );
 		} );
 		$( '#menu .info' ).toggleClass( 'hide', c.networks );
-		$( '#menu .forget' ).toggleClass( 'hide', c.usb || c.unformat );
-		$( '#menu .mount' ).toggleClass( 'hide', c.mounted || c.unformat );
-		$( '#menu .unmount' ).toggleClass( 'hide', ! c.mounted || c.unformat || c.server );
-		$( '#menu .sleep' ).toggleClass( 'hide', c.usb || c.unformat );
-		$( '#menu .format' ).toggleClass( 'hide', ! c.unformat );
+		$( '#menu .forget' ).toggleClass( 'hide', c.usb );
+		$( '#menu .mount' ).toggleClass( 'hide', c.mounted );
+		$( '#menu .unmount' ).toggleClass( 'hide', ! c.mounted || c.server );
+		$( '#menu .sleep' ).toggleClass( 'hide', c.usb );
 		$( '#menu' ).find(  '.forget, .unmount' ).toggleClass( 'disabled', c.shareddata || c.server );
 	}
 	MENU.show( $li );
 } );
 $( '#i2smodule' ).on( 'input', function() {
-	var aplayname = this.value;
-	var output    = $( this ).find( ':selected' ).text();
+	var driver    = this.value;
+	var i2smodule = $( this ).find( ':selected' ).text();
 	var icon      = 'i2smodule';
 	var title     = 'Audio - I²S';
-	if ( aplayname === S.audioaplayname && output === S.audiooutput ) return
+	if ( i2smodule === S.i2smodule ) return
 
-	if ( aplayname === 'cirrus-wm5102' ) {
+	if ( driver === 'cirrus-wm5102' ) {
 		UTIL.wm5102();
 	} else {
-		BASH( [ 'i2smodule', aplayname, output, 'CMD APLAYNAME OUTPUT' ] );
-		if ( ! aplayname ) {
+		BASH( [ 'i2smodule', driver, i2smodule, 'CMD DRIVER I2SMODULE' ] );
+		if ( driver ) {
+			var msg = S.i2smodule ? 'Change ...' : 'Enable ...';
+		} else {
 			UTIL.i2smodule.hide();
 			var msg = 'Disable ...';
-		} else {
-			var msg = S.i2smodule ? 'Change ...' : 'Enable ...';
 		}
 		NOTIFY( icon, title, msg );
 	}
@@ -1204,7 +1175,7 @@ $( '.listtitle' ).on( 'click', function( e ) {
 } );
 $( '#menu a' ).on( 'click', function( e ) {
 	var cmd = MENU.command( $( this ), e );
-	if ( ! cmd || S.formatting ) return
+	if ( ! cmd ) return
 
 	var $li        = $( 'li.active' );
 	var mountpoint = $li.data( 'mountpoint' );
@@ -1223,24 +1194,6 @@ $( '#menu a' ).on( 'click', function( e ) {
 			delete V.bannerdelay; // allow hide
 			BASH( [ cmd, mountpoint, 'CMD MOUNTPOINT' ] );
 			break
-		case 'format':
-			icon  = 'format';
-			title = 'Format Storage';
-			INFO( {
-				  icon        : icon
-				, title       : title
-				, list        : [ 'Label', 'text' ]
-				, footer      : '(File system: <c>ext4</c>)'
-				, checkblank  : true
-				, checklength : { 0: [ 16, 'max' ] }
-				, ok          : () => {
-					_INFO.warning( icon, title, 'All data in <c>'+ source +'</c> will be ERASED!', () => {
-						NOTIFY( icon, title, 'Format ...' );
-						BASH( [ cmd, source, _INFO.val(), mountpoint === 'unpartitioned', 'CMD DEV LABEL UNPART' ] );
-					} );
-				}
-			} );
-			break;
 		case 'info':
 			STATUS( 'storage', source, 'info' );
 			break

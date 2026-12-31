@@ -2,6 +2,8 @@
 
 . /srv/http/bash/common.sh
 
+file_config=/boot/config.txt
+
 [[ ! -e /tmp/cmdline.txt ]] && cp /boot/{cmdline,config}.txt /tmp
 file_tmp=/tmp/raspberrypi.conf
 if [[ ! -e $file_tmp ]]; then
@@ -95,46 +97,30 @@ $soc $dot $( free -h | awk '/^Mem/ {print $2}' | sed -E 's|(.i)| \1B|' )<br>\
 $cpus @ $speed"
 	echo $system > $dirshm/system
 fi
-# i2smodule
-if [[ -e $dirsystem/audio-aplayname && -e $dirsystem/audio-output ]]; then
-	audioaplayname=$( < $dirsystem/audio-aplayname )
-	audiooutput=$( < $dirsystem/audio-output )
-	i2smodule=$( grep -q "$audiooutput.*$audioaplayname" /srv/http/assets/data/system-i2s.json && echo true )
-fi
 ##########
 data+=$( dataActive bluetooth nfs-server rotaryencoder smb )
 ##########
 data+=$( dataEnabled \
 			$dirsystem ap lcdchar mpd_oled powerbutton relays soundprofile vuled \
 			$dirshm relayson )
-if pgrep mkfs &> /dev/null; then
-	storage=$( getContent $dirshm/system-storage )
-	formatting=$( getContent $dirshm/formatting true )
-	[[ $formatting != true ]] && formatting='"'$formatting'"'
-else
-	storage=$( $dirsettings/system-storage.sh )
-fi
+storage=$( $dirsettings/system-storage.sh )
 ##########
 data+='
-, "audio"          : '$( grep -q -m1 ^dtparam=audio=on /boot/config.txt && echo true )'
-, "audioaplayname" : "'$audioaplayname'"
-, "audiocards"     : '$( aplay -l 2> /dev/null | grep ^card | grep -q -v 'bcm2835\|Loopback' && echo true )'
-, "audiooutput"    : "'$audiooutput'"
-, "formatting"     : '$formatting'
+, "audio"          : '$( grep -qE -m1 vc4-kms-v3d$ $file_config && echo true )'
 , "hostname"       : "'$( hostname )'"
-, "i2smodule"      : '$i2smodule'
+, "i2smodule"      : "'$( getContent $dirsystem/i2smodule )'"
 , "ip"             : "'$( ipAddress )'"
 , "lan"            : '$( [[ $( netDevice e ) ]] && echo true )'
 , "list"           : { "storage": '$storage' }
-, "monitor"        : '$( grep -q -m1 -E 'dtoverlay=.*rotate=|dtoverlay=.*ili9881-5inch' /boot/config.txt && echo true )'
-, "monitormodel"   : "'$( grep -q -m1 'dtoverlay=.*ili9881-5inch' /boot/config.txt && echo rpidisplay2 )'"
+, "monitor"        : '$( grep -q -m1 -E 'dtoverlay=.*rotate=|dtoverlay=.*ili9881-5inch' $file_config && echo true )'
+, "monitormodel"   : "'$( grep -q -m1 'dtoverlay=.*ili9881-5inch' $file_config && echo rpidisplay2 )'"
 , "online"         : '$( ipOnline 8.8.8.8 && echo true )'
 , "rpi3plus"       : '$( exists $dirshm/rpi3plus )'
 , "shareddata"     : '$( sharedData )'
 , "status"         : "'$status'"
 , "statusvf"       : '$statusvf'
 , "system"         : "'$system'"
-, "templimit"      : '$( grep -q ^temp_soft_limit /boot/config.txt && echo true )'
+, "templimit"      : '$( grep -q ^temp_soft_limit $file_config && echo true )'
 , "timezone"       : "'$timezone'"
 , "timezoneoffset" : "'$( date +%z | sed -E 's/(..)$/:\1/' )'"
 , "updating"       : '$( updating )
@@ -144,7 +130,7 @@ if [[ -e $dirshm/onboardwlan ]]; then
 	fi
 ##########
 	data+='
-, "wlan"           : '$( lsmod | grep -q -m1 brcmfmac && echo true )'
+, "wlan"           : '$( exists /sys/module/brcmfmac )'
 , "wlanconnected"  : '$( [[ $( ipAddress w ) ]] && echo true )'
 , "btconnected"    : '$btconnected
 fi

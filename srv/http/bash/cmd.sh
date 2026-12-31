@@ -211,6 +211,10 @@ playerstart )
 playerstop )
 	playerStop
 	;;
+playlistscount )
+	count=$( mpc lsplaylists | wc -l )
+	sed -i -E 's/("playlists" *:).*/\1 '$count',/' $dirmpd/counts
+	;;
 plclear )
 	plClear
 	;;
@@ -316,10 +320,11 @@ webradioedit )
 	if [[ $OLDDIR && $OLDDIR != $DIR ]]; then
 		mv "$OLDDIR/$OLDNAME" "$DIR/$NAME"
 	fi
-	echo "\
+	cat << EOF > "$DIR/$NAME/data"
 $URL
 $sampling
-$CHARSET" > "$DIR/$NAME/data"
+$CHARSET
+EOF
 	chown -R http:http "$DIR/$NAME"
 	[[ $OLDNAME && $OLDNAME != $NAME ]] && rm -rf "$DIR/$OLDNAME"
 	webradioCount

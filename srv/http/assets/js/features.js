@@ -116,17 +116,6 @@ var CONFIG       = {
 			, values       : data.values
 			, checkchanged : S.localbrowser
 			, beforeshow   : () => {
-				var $onwhileplay = $( '#infoList input:checkbox' ).eq( 0 );
-				$onwhileplay.prop( 'disabled', data.values.SCREENOFF === 0 );
-				$( '#infoList tr' ).eq( 2 ).on( 'click', '.updn', function() {
-					if ( $( this ).parents( 'td' ).prev().find( 'input' ).val() != 0 ) {
-						$onwhileplay.prop( 'disabled', false );
-					} else {
-						$onwhileplay
-							.prop( 'disabled', true )
-							.prop( 'checked', false );
-					}
-				} );
 				$( '.infofooter' ).toggleClass( 'disabled', ! S.localbrowser );
 				var $span = $( '.infofooter span' );
 				$span.eq( 2 ).toggleClass( 'hide', ! data.brightness );
@@ -590,6 +579,7 @@ function renderPage() {
 		CONFIG._prompt[ 'camilladsp' ]  = () => COMMON.mixerSet( 'software' );
 		CONFIG._disable[ 'camilladsp' ] = () => COMMON.mixerSet( 'software' );
 	}
+	$( '#volumelimit' ).toggleClass( 'disabled', S.mixernone );
 	CONTENT();
 }
 

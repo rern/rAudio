@@ -58,7 +58,7 @@ custom )
 	fi
 	;;
 device )
-	echo $DEVICE > $dirsystem/audio-output
+	echo $DEVICE > $dirsystem/audio_device
 	$dirsettings/player-conf.sh
 	;;
 devicewithbt )
@@ -107,7 +107,7 @@ mixertype )
 	;;
 novolume )
 	mixer.0dB
-	name=$( getContent $dirsystem/audio-output )
+	name=$( getVar name $dirshm/output )
 	echo none > "$dirsystem/mixertype-$name"
 	mpc -q crossfade 0
 	rm -f $dirmpdconf/{normalization,replaygain,soxr}.conf
@@ -147,10 +147,11 @@ soxr )
 	quality  "'$QUALITY'"
 	thread   "'$THREAD'"'
 		fi
-		echo "\
-resampler {\
+	cat << EOF > $dirmpdconf/conf/$CMD.conf
+resampler {
 $data
-}" > $dirmpdconf/conf/$CMD.conf
+}
+EOF
 		linkConf
 	fi
 	systemctl restart mpd

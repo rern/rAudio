@@ -26,7 +26,7 @@ bsdtar xpf $file_backup -C /srv/http
 [[ -e $dirsystem/color ]] && color
 partuuid=$( grep -m1 ^PARTUUID /etc/fstab | cut -d- -f1 )
 for file in boot/cmdline.txt etc/fstab; do
-	sed -i "s/PARTUUID=.*-/$partuuid-/" $dir_config/$file
+	sed -i "s/PARTUUID=[^-]*-/$partuuid-/" $dir_config/$file
 done
 cp -rf $dir_config/* /
 hostnamectl set-hostname $( < $dirsystem/hostname )
@@ -46,6 +46,12 @@ profile=$( getContent $dirsystem/netctlprofile )
 [[ -s $dirsystem/disable ]] && systemctl disable $( < $dirsystem/disable )
 grep -q nfs-server $dirsystem/enable && $dirsettings/features.sh nfsserver
 rm -rf $dir_config $dirsystem/{crossfade,enable,disable,hostname,netctlprofile,timezone}
+# 20261231
+if [[ -e $dirsystem/audio-output ]]; then
+	mv $dirsystem/audio{-output,_device}
+	grep -q dtparam=i2s=on /boot/config.txt && cp $dirsystem/{audio_device,i2smodule}
+	rm -f $dirsystem/audio-*
+fi
 # 20260909
 [[ -e $dirwebradio/img ]] && $dirbash/webradio-convert.sh
 chown -R http:http $dirdata/{audiocd,webradio,dabradio} &> /dev/null

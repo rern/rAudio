@@ -1,7 +1,5 @@
 #!/bin/bash
 
-[[ -e /dev/shm/usbdac_rules || ! -e /dev/shm/startup ]] && exit # debounce usbdac.rules
-# ------------------------------------------------------------------------------
 . /srv/http/bash/common.sh
 
 killProcess statuspush
@@ -16,14 +14,12 @@ else
 	[[ $LCDCHAR ]] && keys+=,volume
 	status=$( $dirbash/status -s | jq "{ $keys }" )
 fi
-readarray -t lines < <( jq -r .Artist,.Title,.Album,.coverart,.state,.webradio <<< ${status//\`/\'} )
-Artist=${lines[0]}
-Title=${lines[1]}
-Album=${lines[2]}
-coverart=${lines[3]}
-state=${lines[4]}
+eval "$( jq -r '
+			("Artist", "Title", "Album", "coverart", "state", "webradio") as $k
+				| "\($k)=\(.[$k] // "" | @sh)"
+		' <<< "$status" )"
 [[ $state == play ]] && PLAY=1
-[[ ${lines[5]} == true ]] && WEBRADIO=1
+[[ $webradio == true ]] && WEBRADIO=1
 player=$( < $dirshm/player )
 [[ $player == mpd ]] && MPD=1
 

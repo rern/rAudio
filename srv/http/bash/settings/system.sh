@@ -13,34 +13,38 @@ args2var "$1"
 case $CMD in
 
 audio )
-	enableFlagSet
-	if [[ $ON ]] ; then
-		config="$( < $file_config )
-dtparam=audio=on"
+	config=$( grep -Ev "^dtoverlay=vc4-kms-v3d" $file_config )
+	headphoneSet $ON
+	if [[ $ON ]]; then
+		config+='
+dtoverlay=vc4-kms-v3d'
 	else
-		config=$( grep -v ^dtparam=audio=on $file_config )
+		systemctl -q is-enabled localbrowser && config+='
+dtoverlay=vc4-kms-v3d,noaudio'
 	fi
 	configTxt
 	;;
 bluetooth )
 	bluetooth
 	;;
-forget | mount | unmount )
-	[[ $CMD != mount ]] && systemctl restart mpd
+forget | mount | unmount ) # from js context menu
 	dir=${MOUNTPOINT:9:3}
+	fstype=$( lsblk -no FSTYPE $SOURCE )
+	[[ $fstype == ntfs ]] && fstype+=3
 	if [[ $CMD == mount ]]; then
 		if [[ $dir == USB ]]; then
-			udevil mount $SOURCE
+			udevil mount -t $fstype $SOURCE
 		elif [[ $dir == NAS ]]; then
-			mount "$MOUNTPOINT"
+			mount -t $fstype "$MOUNTPOINT"
 		else # nvme / sata
-			fstabSet $MOUNTPOINT "$SOURCE  $MOUNTPOINT  ext4 defaults,noatime  0  0"
+			fstabSet $MOUNTPOINT "$SOURCE  $MOUNTPOINT  $fstype  defaults,noatime  0  0"
 			! grep -q "^$SOURCE" /etc/fstab && exit
 # --------------------------------------------------------------------
-			echo "\
+			cat << EOF >> /etc/samba/smb.conf
 [$dir]
 	path = $MOUNTPOINT
-	dfree command = /srv/http/bash/smbdfree.sh" >> /etc/samba/smb.conf
+	dfree command = /srv/http/bash/smbdfree.sh
+EOF
 		fi
 	else
 		if [[ $dir == USB ]]; then
@@ -61,23 +65,6 @@ forget | mount | unmount )
 		mpcUpdate update NAS
 	fi
 	pushStorage
-	;;
-format )
-	pushData storage '{ "page": "system", "formatting": "'$DEV'" }'
-	if [[ $UNPART ]]; then
-		echo -e "g\nn\np\n1\n\n\nw" | fdisk $DEV &>/dev/null
-		partprobe $DEV
-		DEV=$( blkid | sed -n '\|^'$DEV'| {s|:.*||; p; q}' )
-	else
-		umount -l $DEV
-	fi
-	echo $DEV > $dirshm/formatting
-	$dirsettings/system-storage.sh > $dirshm/system-storage
-	(
-		mkfs.ext4 -F $DEV -L "$LABEL"
-		rm -f $dirshm/{formatting,system-storage}
-		pushStorage
-	)&
 	;;
 gpiotoggle )
 	gpioset -t0 -c0 $PIN
@@ -108,37 +95,35 @@ force_eeprom_read=0"
 	configTxt
 	;;
 i2smodule )
-	prevaplayname=$( getContent $dirsystem/audio-aplayname )
 	cirrusconf=/etc/modprobe.d/cirrus.conf
-	config=$( grep -Ev "^dtparam=i2s=on|^dtoverlay=$prevaplayname|gpio=25=op,dh|^dtparam=audio=on" $file_config )
-	if [[ $APLAYNAME ]]; then
+	headphoneSet
+	config=$( grep -Ev "gpio=25=op,dh|^dtparam=i2s=on|^dtoverlay=vc4-kms-v3d" $file_config )
+	if [[ -e $dirsystem/i2smodule ]]; then
+		i2smodule=$( < $dirsystem/i2smodule )
+		prev_driver=$( jq -r --arg i2smodule "$i2smodule" '.[$i2smodule]' /srv/http/assets/data/system-i2s.json )
+		config=$( grep -v dtoverlay=$prev_driver <<< $config )
+	fi
+	if [[ $DRIVER ]]; then
 		config+="
 dtparam=i2s=on
-dtoverlay=$APLAYNAME"
-		[[ $OUTPUT == 'Pimoroni Audio DAC SHIM' ]] && config+="
+dtoverlay=$DRIVER"
+		[[ $I2SMODULE == 'Pimoroni Audio DAC SHIM' ]] && config+="
 gpio=25=op,dh"
 		! grep -q gpio-shutdown $file_config && systemctl disable --now powerbutton
-		echo $APLAYNAME > $dirsystem/audio-aplayname
-		echo $OUTPUT > $dirsystem/audio-output
-		if [[ $APLAYNAME == cirrus-wm5102 ]]; then
+		echo $I2SMODULE | tee $dirsystem/{audio_device,i2smodule} > /dev/null
+		if [[ $DRIVER == cirrus-wm5102 ]]; then
 			[[ ! -e $cirrusconf ]] && echo softdep arizona-spi pre: arizona-ldo1 > $cirrusconf
-			echo $OUTPUTTYPE > $dirsystem/audio-wm5102
-			aplay -l | grep -q wm5102 && $dirsettings/player-wm5102.sh "$OUTPUTTYPE"
+			echo $OUTPUT > $dirsystem/audio-wm5102
+			aplay -l | grep -q wm5102 && $dirsettings/player-wm5102.sh "$OUTPUT"
 		else
 			rm -f $cirrusconf
-			[[ $APLAYNAME == wm8960-soundcard ]] && I2CSET=1
+			[[ $DRIVER == wm8960-soundcard ]] && I2CSET=1
 		fi
 	else
-		ON= # for pushData reboot
-		config+="
-dtparam=audio=on"
-		rm -f $dirsystem/audio-{aplayname,output} $cirrusconf
+		rm -f $dirsystem/i2smodule $cirrusconf
+		cut -d'"' -f2 $dirshm/devices > $dirsystem/audio_device # default to 1st device
 	fi
 	configTxt
-	if [[ ! $ON ]]; then
-		notify audio 'Onboard Audio' 'Reboot required' 5000
-		appendSortUnique $dirshm/reboot ', "audio": "On-board Audio"'
-	fi
 	;;
 lcdchar )
 	enableFlagSet
@@ -156,32 +141,28 @@ mirror )
 	pushRefresh
 	;;
 monitor )
-	displayConfigClear
-	if [[ $MODEL == rpidisplay2 ]]; then
-		if [[ $ON ]]; then
-			sed -i "s/$/ $video/" $file_cmdline
-			sed -i '/hdmi_force_hotplug/ d' $file_config
-			echo "\
-hdmi_ignore_hotplug=1
-display_auto_detect=1
-dtoverlay=vc4-kms-v3d
-dtoverlay=vc4-kms-dsi-ili9881-5inch" >> $file_config
-		systemctl enable localbrowser
-		fi
-		configTxt
-		exit
-# --------------------------------------------------------------------
-	fi
+	fbcon='fbcon=map:10 fbcon=font:ProFont6x11'
+	video='vt.global_cursor_default=0 video=DSI-1:720x1280@60,rotate=180'
+	sed -i -E "s/ $fbcon| $video//g" $file_cmdline
+	config=$( grep -vE ':rotate=|display_auto_detect' $file_config )
 	if [[ $ON ]]; then
 		sed -i "1 s/$/ $fbcon/" $file_cmdline
-		. <( grep ^ROTATE $dirsystem/localbrowser.conf )
-		echo "\
-hdmi_force_hotplug=1
-dtoverlay=$MODEL:rotate=$ROTATE" >> $file_config
-		calibrationconf=/etc/X11/xorg.conf.d/99-calibration.conf
-		[[ ! -e $calibrationconf ]] && cp /etc/X11/lcd0 $calibrationconf
-		sed -i 's/fb0/fb1/' /etc/X11/xorg.conf.d/99-fbturbo.conf
-		systemctl enable localbrowser
+		! grep -q vc4-kms-v3d <<< $config && config+='
+dtoverlay=vc4-kms-v3d,noaudio'
+		if [[ $MODEL == rpidisplay2 ]]; then
+			sed -i "s/$/ $video/" $file_cmdline
+			config+='
+hdmi_ignore_hotplug=1
+display_auto_detect=1
+dtoverlay=vc4-kms-dsi-ili9881-5inch'
+		else
+			. <( grep ^ROTATE $dirsystem/localbrowser.conf )
+			config+="
+dtoverlay=$MODEL:rotate=$ROTATE"
+			calibrationconf=/etc/X11/xorg.conf.d/99-calibration.conf
+			[[ ! -e $calibrationconf ]] && cp /etc/X11/lcd0 $calibrationconf
+		fi
+		! systemctl -q is-enabled localbrowser && . $dirsettings/features-localbrowser.sh
 	fi
 	I2CSET=1
 	configTxt
@@ -193,8 +174,8 @@ mpd_oled )
 			SPI=1
 		else
 			I2C=1
-			baud=$( getVar baudrate /boot/config.txt )
-			[[ $baud != $BAUD ]] && sed -i -E 's/(baudrate=).*/\1'$BAUD'/' /boot/config.txt
+			baud=$( getVar baudrate $file_config )
+			[[ $baud != $BAUD ]] && sed -i -E 's/(baudrate=).*/\1'$BAUD'/' $file_config
 		fi
 		[[ $CHIP != 6 ]] && opts+="-o $CHIP"
 		[[ ! $SPECTRUM ]] && opts+=" -X"
@@ -209,9 +190,10 @@ mpd_oled )
 	configTxt
 	;;
 ntp )
-	echo "\
+	cat << EOF > /etc/systemd/timesyncd.conf
 [Time]
-NTP=$NTP" > /etc/systemd/timesyncd.conf
+NTP=$NTP
+EOF
 	timedatectl set-ntp true
 	pushRefresh
 	;;
@@ -336,36 +318,18 @@ timezone )
 	fi
 	pushRefresh
 	;;
-usbadd ) # /etc/udev/rules.d/usbstorage.rules
-	list=$( usbVendorModel )
-	sdx=$( dmesgDev )
-	name=$( sed '/^.dev.'$sdx'/ s/^[^ ]* *//' <<< $list )
-	notify usb "$name" Ready
-	if [[ ! $( partprobe -ds /dev/$sdx ) ]]; then
-		UNPARTITIONED=1
-	else
-		[[ ! $( blkid -o value -s TYPE /dev/${sdx}1 ) ]] && UNFORMATTED=1 # no fs
-	fi
-	if [[ $UNPARTITIONED || $UNFORMATTED ]]; then
-		echo "$list" > $dirshm/usbvendormodel
-		pushStorage
-	fi
-	;;
-usbmount | usbremove ) # for /etc/conf.d/devmon - devmon@http.service, ntfs.rules | usbstorage.rules
-	[[ ! -e $dirshm/startup || -e $dirshm/audiocd ]] && exit
-# --------------------------------------------------------------------
-	if [[ $CMD == usbmount ]]; then # debounce ntfs
+usbadd | usbremove ) # for /etc/conf.d/devmon, 99-usbstorage.rules(unformatted drive)
+	v_m=$( usbVendorModel )
+	if [[ $CMD == usbadd ]]; then
 		sdx=$( dmesgDev )
-		[[ $( df -H --output=used /dev/${sdx}1 | grep -v Used | tr -d ' ' ) == 0 ]] && exit
-# --------------------------------------------------------------------
-	fi
-	list=$( usbVendorModel )
-	usbvendormodel=$dirshm/usbvendormodel
-	if [[ $CMD == usbremove ]]; then
-		name=$( diff $usbvendormodel <( echo "$list" ) | sed -n '/^</ {s/^< [^ ]* *//;p}' )
+		name=$( sed '/^.dev.'$sdx'/ s/^[^ ]* *//' <<< $v_m )
+		notify usb "$name" Ready
+	else
+		usbvendormodel=$dirshm/usbvendormodel
+		name=$( diff $dirshm/usbvendormodel <( echo "$v_m" ) | sed -n '/^</ {s/^< [^ ]* *//;p}' )
 		notify usb "$name" Removed # ready - by usbadd
 	fi
-	echo "$list" > $usbvendormodel
+	echo "$v_m" > $dirshm/usbvendormodel
 	pushStorage
 	pushDirCounts usb
 	;;
@@ -381,7 +345,7 @@ vuled )
 	;;
 wlan )
 	if [[ $ON ]]; then
-		! lsmod | grep -q -m1 brcmfmac && modprobe brcmfmac
+		[[ ! -d /sys/module/brcmfmac ]] && modprobe brcmfmac
 		ip link set wlan0 up
 		echo wlan0 > $dirshm/wlan
 		iw wlan0 set power_save off

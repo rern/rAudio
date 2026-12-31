@@ -182,23 +182,24 @@ var COLOR     = {
 	, pick     : {
 		  gradient : () => {
 			var ctx = V.ctx.context;
-			var h   = V.ctx.hsl.h;
 			var w   = V.ctx.width;
-			for ( let i = 0; i <= w; i++ ){                                     // each line
-				var grad      = ctx.createLinearGradient( 0, 0, w, 0 );        // 0                  ---               width
-				var iy        = i / w * 100;
-				grad.addColorStop( 0, 'hsl(0,0%,'+ iy +'%)' );                 // hsl( 0, 0%,   0% ) --- hsl( h, 100%,  0% )
-				grad.addColorStop( 1, 'hsl('+ h +',100%,'+ ( iy / 2 ) +'%)' ); // hsl( 0, 0%, 100% ) --- hsl( h, 100%, 50% )
-				ctx.fillStyle = grad;
-				ctx.fillRect( 0, w - i, w, 1 );
-			}
+			var gx  = ctx.createLinearGradient( 0, 0, w, 0 );
+			gx.addColorStop( 0, '#fff' );
+			gx.addColorStop( 1, 'hsl('+ V.ctx.hsl.h +',100%,50%)' );
+			ctx.fillStyle = gx;
+			ctx.fillRect( 0, 0, w, w );
+
+			var gy = ctx.createLinearGradient( 0, 0, 0, w );
+			gy.addColorStop( 0, 'rgba(0,0,0,0)' );
+			gy.addColorStop( 1, '#000' );
+			ctx.fillStyle = gy;
+			ctx.fillRect( 0, 0, w, w );
 		}
 		, hue      : ( x, y ) => {
-			if ( y ) {
-				V.ctx.hsl.h = UTIL.xy.degree( x, y, V.ctx.wheel.cx, V.ctx.wheel.cy );
-			} else {
-				V.ctx.hsl.h += x;
-			}
+			var h = y !== undefined
+							? UTIL.xy.degree( x, y, V.ctx.wheel.cx, V.ctx.wheel.cy )
+							: V.ctx.hsl.h + x;
+			V.ctx.hsl.h = ( ( h % 360 ) + 360 ) % 360;
 			COLOR.pick.rotate();
 			COLOR.pick.gradient();
 			COLOR.cssSet();
@@ -217,17 +218,11 @@ var COLOR     = {
 			}
 			, sat  : key => {
 				var [ xy, v ] = COLOR.pick.key.code[ key ];
-				if ( xy === 'x' ) {
-					var x = V.ctx.x + v;
-					if ( x < 0 || x > V.ctx.width ) return
+				var max       = V.ctx.width - 1;
+				var x         = V.ctx.x + ( xy === 'x' ? v : 0 );
+				var y         = V.ctx.y + ( xy === 'y' ? v : 0 );
+				if ( x < 0 || x > max || y < 0 || y > max ) return
 
-					var y = V.ctx.y;
-				} else {
-					var y = V.ctx.y + v;
-					if ( y < 0 || y > V.ctx.width ) return
-
-					var x = V.ctx.x;
-				}
 				COLOR.pick.point( x, y );
 				COLOR.pick.sat( x, y );
 			}
@@ -235,7 +230,7 @@ var COLOR     = {
 		, point    : ( x, y ) => {
 			var m = V.ctx.sat.margin;
 			$( '#sat' )
-				.css( { left: ( x + m ) +'px', top: ( y + m ) +'px' } ) // margin 55px - r 5px
+				.css( { left: ( x + m ) +'px', top: ( y + m ) +'px' } )
 				.removeClass( 'hide' );
 		}
 		, rotate   : () => {
@@ -244,16 +239,16 @@ var COLOR     = {
 				.find( 'div' ).css( 'background', 'hsl( '+ V.ctx.hsl.h +', 100%, 50% )' );
 		}
 		, sat      : ( x, y ) => {
-			var d, f, m;
+			var max = V.ctx.width - 1;
+			x = Math.max( 0, Math.min( max, Math.round( x ) ) );
+			y = Math.max( 0, Math.min( max, Math.round( y ) ) );
 			var [ r, g, b ] = V.ctx.context.getImageData( x, y, 1, 1 ).data;
 			if ( r + g + b === 0 ) return
-			 // rgb > s l
-			r /= 255;
-			g /= 255;
-			b /= 255;
-			m  = Math.max( r, g, b );
-			d  = m - Math.min( r, g, b );
-			f  = 1 - Math.abs( m + m - d - 1 );
+
+			r /= 255; g /= 255; b /= 255;
+			var m = Math.max( r, g, b );
+			var d = m - Math.min( r, g, b );
+			var f = 1 - Math.abs( m + m - d - 1 );
 			V.ctx.hsl.l = Math.round( ( m + m - d ) / 2 * 100 );
 			V.ctx.hsl.s = f ? Math.round( d / f * 100 ) : 0;
 			COLOR.cssSet();
@@ -261,65 +256,49 @@ var COLOR     = {
 			V.ctx.y = y;
 		}
 		, xy       : e => {
-			var [ x, y ] = COMMON.pageXY( e );
-			if ( V.sat ) { // offset to top left
-				x -= V.ctx.sat.tx;
-				y -= V.ctx.sat.ty;
-				COLOR.pick.sat( x, y );
+			var p = ( e.originalEvent?.changedTouches || e.changedTouches )?.[ 0 ] || e;
+			var x = p.clientX;
+			var y = p.clientY;
+			if ( V.sat ) {
+				COLOR.pick.sat( x - V.ctx.sat.tx, y - V.ctx.sat.ty );
 			} else {
 				COLOR.pick.hue( x, y );
 			}
 		}
 	}
 	, picker   : () => {
-		$( '#colorpicker' ).removeClass( 'hide' ); // to get offset
+		$( '#colorpicker' ).removeClass( 'hide' ); // show first so rects are measurable
 		$( '#colorreset' ).toggleClass( 'hide', ! V.color.custom );
 		$( 'body' ).css( 'overflow', 'hidden' );
 		var $box        = $( '#box' );
-		var box_margin  = parseInt( $box.css( 'margin' ) );
+		var w           = $box.width();
+		var wrect       = $( '#wheel' )[ 0 ].getBoundingClientRect();
+		var brect       = $box[ 0 ].getBoundingClientRect();
 		var [ h, s, l ] = $( ':root' ).css( '--cm' ).replace( /[^0-9,]/g, '' ).split( ',' ).map( Number );
-		var [ ty, tx ]  = Object.values( $( '#wheel' ).offset() );
-		var wheel_c     = $( '#wheel' ).width() / 2;
 		V.ctx           = {
 			  context : $box[ 0 ].getContext( '2d', { willReadFrequently: true } )
 			, hsl     : { h, s, l }
 			, hsl_cur : { h, s, l } // for #colorcancel
 			, sat     : {
-				  tx     : tx + box_margin
-				, ty     : ty + box_margin
-				, margin : box_margin - $( '#sat' ).outerWidth() / 2
+				  tx     : brect.left + window.scrollX
+				, ty     : brect.top  + window.scrollY
+				, margin : parseInt( $box.css( 'margin' ) ) - $( '#sat' ).outerWidth() / 2
 			}
-			, width   : $box.width()
-			, wheel   : { cx: tx + wheel_c, cy: ty + wheel_c }
-		}
-		COLOR.pick.gradient(); // sat box
-		var h = V.ctx.hsl.h;
-		var l = V.ctx.hsl.l / 100;
-		var a = V.ctx.hsl.s / 100 * Math.min( l, 1 - l );
-		var k, rgb, v;
-		var [ r, g, b ] = ( () => { // hsl > rgb
-			rgb = [];
-			[ 0, 8, 4 ].forEach( n => {
-				k = ( n + h / 30 ) % 12;
-				v = l - a * Math.max( Math.min( k - 3, 9 - k, 1 ), -1 );
-				rgb.push( Math.round( v * 255 ) );
-			} );
-			return rgb
-		} )();
-		var pb, pg, pr;
-		match:
-		for ( let y = 0; y < V.ctx.width; y++ ) { // find pixel with rgb +/- 1
-			for ( let x = 0; x < V.ctx.width; x++ ) {
-				[ pr, pg, pb ] = V.ctx.context.getImageData( x, y, 1, 1 ).data;
-				if ( Math.abs( r - pr ) < 2 && Math.abs( g - pg ) < 2 && Math.abs( b - pb ) < 2 ) {
-					COLOR.pick.rotate();
-					COLOR.pick.point( x, y );
-					V.ctx.x = x;
-					V.ctx.y = y;
-					break match;
-				}
+			, width   : w
+			, wheel   : {
+				  cx : wrect.left + window.scrollX + wrect.width  / 2
+				, cy : wrect.top  + window.scrollY + wrect.height / 2
 			}
-		}
+		};
+		COLOR.pick.gradient();
+		COLOR.pick.rotate();
+		// hsl -> hsv -> (x, y) without scanning canvas pixels
+		var ln  = l / 100;
+		var v   = ln + ( s / 100 ) * Math.min( ln, 1 - ln );
+		var sv  = v ? 2 * ( 1 - ln / v ) : 0;
+		V.ctx.x = Math.min( w - 1, Math.round( sv * w ) );
+		V.ctx.y = Math.min( w - 1, Math.round( ( 1 - v ) * w ) );
+		COLOR.pick.point( V.ctx.x, V.ctx.y );
 	}
 	, save     : () => BASH( [ 'color', Object.values( V.ctx.hsl ).join( ' ' ), 'CMD HSL' ] )
 }
@@ -2433,12 +2412,7 @@ var UTIL      = {
 		$( '#page-'+ page ).removeClass( 'hide' );
 	}
 	, xy              : {
-		  degree : ( x, y, cx, cy ) => {
-			var rad = Math.atan2( y - cy, x - cx );
-			var deg = Math.round( rad * 180 / Math.PI );
-			if ( deg < 0 ) deg += 360;
-			return deg
-		}
+		  degree : ( x, y, cx = 0, cy = 0 ) => ( Math.round( Math.atan2( y - cy, x - cx ) * 180 / Math.PI ) + 360 ) % 360
 		, e2deg  : ( e, el ) => { // el: time/volume
 			var [ x, y ] = COMMON.pageXY( e );
 			return UTIL.xy.degree( x, y, V[ el ].cx, V[ el ].cy )

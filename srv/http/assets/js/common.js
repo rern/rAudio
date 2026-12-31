@@ -71,7 +71,7 @@ W             = {  // from websocket.py (server)
 			$( 'body' ).children().not( '#banner, #loader' ).remove();
 			setTimeout( () => {
 				$( '#banner' ).remove();
-				$( '#loader svg' ).css( 'animation', 'unset' );
+				$( '#loader' ).addClass( 'screenoff' );
 			}, data.delay );
 		} else { // reconnect after reboot
 			setTimeout( WEBSOCKET.connect, data.delay );
@@ -134,6 +134,17 @@ W             = {  // from websocket.py (server)
 			  , data.online ? 'Online' : 'Offline'
 			  , data.online ? 9000 : -1
 		);
+	}
+	, screenoff : data => {
+		if ( ! V.localhost ) return
+		
+		if ( data.state === 'off' ) {
+			$( '#loader' )
+				.removeClass( 'hide' )
+				.addClass( 'screenoff' );
+		} else {
+			$( '#loader' ).trigger( 'click' );
+		}
 	}
 	, volume    : data => {
 		if ( V.local || V.animate || V.drag || V.volume || ! ( 'set' in VOLUME ) ) return
@@ -1505,10 +1516,10 @@ var COMMON    = {
 	}
 	, pageX         : e => e.pageX || e.changedTouches[ 0 ].pageX
 	, pageXY        : e => {
-		var x = e.pageX || e.changedTouches[ 0 ].pageX;
-		var y = e.pageY || e.changedTouches[ 0 ].pageY;
-		return [ x, y ]
+		var p = ( e.originalEvent?.changedTouches || e.changedTouches )?.[ 0 ] || e;
+		return [ p.pageX, p.pageY ]
 	}
+
 	, path2mode     : path => path.slice( 0, path.indexOf( '/' ) ).toLowerCase() // get 0 to before 1st '/' (i)
 	, power         : () => {
 		INFO( {
@@ -1898,6 +1909,10 @@ $( '#debug' ).on( 'click', function() {
 			}
 		} );
 	} );
+} );
+$( '#loader' ).on( 'click', function() {
+	$( this ).removeClass( 'screenoff' );
+	COMMON.loaderHide();
 } );
 $( '#banner' ).on( 'click', BANNER_HIDE );
 $( '.pagerefresh' ).press( () => location.reload() );

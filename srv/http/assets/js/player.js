@@ -253,7 +253,7 @@ function renderPage() {
 	[ 'camilladsp', 'equalizer' ].some( k => {
 		if ( S[ k ] ) $( '#divoutput heading' ).prepend( ICON( k ) );
 	} );
-	if ( S.nosound ) {
+	if ( S.output.CARD == -1 ) {
 		$( '#divoutput' ).toggleClass( 'hide', S.sink === '' );
 		$( '#divbitperfect' ).addClass( 'hide' );
 	} else {

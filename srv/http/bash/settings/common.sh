@@ -105,14 +105,10 @@ data2jsonPatch() {
 	' <<< $1
 }
 dataActive() {
-	local data pkg state tf i
-	state=$( systemctl is-active $@ )
-	tf=${state//inactive/false}
-	tf=( ${tf//active/true} )
+	local data pkg
 	for pkg in $@; do
 		data+='
-, "'${pkg/-}'": '${tf[i]}
-		(( i++ ))
+, "'${pkg/-}'": '$( systemctl -q is-active $pkg && echo true || echo false )
 	done
 	echo "$data"
 }
@@ -202,7 +198,7 @@ $2"
 	fi
 }
 getContent() {
-	if [[ -e $1 ]]; then
+	if [[ -s $1 ]]; then
 		cat "$1"
 	elif [[ $2 ]]; then
 		echo $2
@@ -247,6 +243,9 @@ line2array() {
 localBrowserOff() {
 	systemctl disable --now bootsplash localbrowser
 	systemctl enable --now getty@tty1
+	umount -l /root/{.cache,.config}/mozilla
+	rm -rf /root/{.cache,.config}/mozilla
+	fstabColumnReload "$( sed -i '/^tmpfs .*mozilla/ d' /etc/fstab )"
 	sed -i -E 's/tty3.*/tty1/' /boot/cmdline.txt
 	[[ -e $dirshm/sink ]] && systemctl start bluetooth-button
 }
@@ -362,6 +361,6 @@ usbMaxCurrent() {
 }
 wlanOnboardDisable() {
 	local mod
-	lsmod | grep -q brcmfmac_cyw && mod=cyw || mod=wcc
+	[[ -d /sys/module/brcmfmac_cyw ]] && mod=cyw || mod=wcc
 	rmmod brcmfmac_$mod brcmfmac &> /dev/null
 }

@@ -4,17 +4,20 @@
 
 . /srv/http/bash/common.sh
 
-notifyCD() {
-	notify 'audiocd blink' 'Audio CD' "$1" -1
-}
-
-# --------------------------------------------------------------------
 if [[ $1 == on ]]; then
 	touch $dirshm/audiocd
 	ln -s $dirmpdconf/{conf/,}cdio.conf
 	systemctl restart mpd
-	notify audiocd 'CD Drive' On
+	if [[ -e $dirshm/startup ]]; then
+		vm=$( cdVendorModel )
+		notify audiocd "$v_m" On
+		echo $v_m > $dirshm/cdvendermodel
+	fi
 	pushRefresh player
+	exit
+# --------------------------------------------------------------------
+elif [[ $1 == notaudiocd ]]; then
+	notify audiocd Disk 'Not audio CD' 6000
 	exit
 # --------------------------------------------------------------------
 fi
@@ -25,12 +28,12 @@ if [[ $1 == eject || $1 == ejecticonclick || $1 == off ]]; then # eject/off : re
 		systemctl restart mpd
 		( sleep 3 && rm -f $dirshm/audiocd ) &
 		pushRefresh player
-		notify audiocd 'CD Drive' Off
+		notify audiocd $( getContent $dirshm/cdvendermodel 'CD Drive' ) Off
 	else
+		audioCDplClear
 		[[ $1 == ejecticonclick ]] && eject
 		touch $dirshm/eject
 		( sleep 3 && rm -f $dirshm/eject ) &
-		audioCDplClear
 	fi
 	pushStatus
 	exit
@@ -41,7 +44,7 @@ mpc playlist | grep -q ^cdda && exit # debounce udev change
 ready=$( timeout 0.1 cd-paranoia -Q 2>&1 )
 grep -q '^++ WARN: .* No medium found' <<< $ready && exit
 # --------------------------------------------------------------------
-notifyCD 'Fetch data ...'
+[[ -e $dirshm/startup ]] && notify 'audiocd blink' 'Audio CD' 'Fetch data ...' -1
 
 ! statePlay && trackcd=$(( $( mpc status %length% ) + 1 ))
 trackL=$( audiocd-meta -t )

@@ -6,9 +6,6 @@
 # - mixer_type    - from file if manually set | hardware if mixer | software
 # - mixer_control - from file if manually set | mixer | null
 # - mixer_device  - card index
-
-[[ -e /dev/shm/usbdac_rules ]] && exit # debounce usbdac.rules
-# --------------------------------------------------------------------
 . /srv/http/bash/common.sh
 
 pushVolumeNone() {
@@ -20,18 +17,14 @@ pushVolumeNone() {
 mixer_current=$( getVar name $dirshm/output )
 
 if [[ $1 ]]; then
-	UDEV=$1
-	touch $dirshm/usbdac_rules
-	( sleep 3; rm -f $dirshm/usbdac_rules ) &
-	[[ $UDEV == add ]] && alsactl restore # store with volume()
+	USBDAC=1
+	[[ $1 == add ]] && USBDAC_ON=1 && USBDAC_OFF=1
 fi
 rm -f $dirmpdconf/{bluetooth,camilladsp,fifo,output}.conf
 
-if [[ -e /proc/asound/card0 ]]; then # not depend on /etc/asound.conf which might be broken from bad script
-	rm -f $dirshm/nosound
+if compgen -G '/proc/asound/card[0-9]*' > /dev/null; then
 	. $dirsettings/player-devices.sh # >>>>>>>>>>>>>>> $card, $name, $mixer, $mixertype
 else
-	touch $dirshm/nosound
 	rm -f $dirshm/{amixercontrol,devices,mixers,output}
 	CARD=-1
 	NAME='(None)'
@@ -42,9 +35,7 @@ mixer=
 mixertype=' > $dirshm/output
 	pushData display '{ "volumenone": true }'
 fi
-
 . $dirsettings/player-asound.sh # >>>>>>>>>>>>>>> $BT_SINK, $CAMILLADSP, $EQUALIZER
-
 if [[ $CAMILLADSP ]]; then
 	systemctl -q is-active camilladsp && ACTIVE=1
 	systemctl restart camilladsp
@@ -83,11 +74,11 @@ if [[ $BT_SINK && ! $CAMILLADSP ]]; then
 fi
 if [[ $CARD == -1 ]]; then # no audio devices
 	rm -f $dirmpdconf/{output,soxr}.conf
-	[[ $UDEV == remove ]] && pushVolumeNone true
-elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
+	[[ $USBDAC_OFF ]] && pushVolumeNone true
+elif [[ ! $BT_ONLY && $CARD != -1 ]]; then
 	. $dirshm/output # card name mixer mixertype
 	# usbdac.rules
-	[[ $UDEV ]] && pushVolumeNone $( [[ $mixertype == none ]] && echo true || echo false )
+	[[ $USBDAC ]] && pushVolumeNone $( [[ $mixertype == none ]] && echo true || echo false )
 	if [[ $CAMILLADSP && ! -e $dirshm/source ]]; then
 		hw=hw:Loopback,1
 #		hwspotifyd=plughw:Loopback,1
@@ -105,8 +96,8 @@ elif [[ ! $BT_ONLY && ! -e $dirshm/nosound ]]; then
 #		[[ $mixertype == hardware ]] && AUDIOOUTPUT+='
 #	mixer_control  "'$mixer'"'
 #--------------->
-	elif [[ ! -e $dirsystem/snapclientserver ]]; then # not client + server on same device
-		hw=hw:$card
+	elif [[ ! -e $dirsystem/snapclientserver ]]; then # default (and not client + server on same device)
+		hw=$( jq -r --arg name "$name" '.[$name]' $dirshm/devices )
 		[[ $mixertype == software && ( $CAMILLADSP || $( bluealsactl list-pcms ) ) ]] && mixertype=hardware
 #---------------< normal
 		AUDIOOUTPUT='
@@ -136,11 +127,11 @@ $( sed 's/^/\t/' "$customfile" )"
 	fi
 	if [[ ! $CAMILLADSP && $AUDIOOUTPUT ]]; then
 ######## >
-		echo "\
+		cat << EOF > $dirmpdconf/output.conf
 audio_output {
 $( sed 's/  *"/^"/' <<< $AUDIOOUTPUT | column -t -s^ )
 }
-" > $dirmpdconf/output.conf
+EOF
 ######## >
 	else
 		rm -f $dirmpdconf/output.conf
@@ -151,7 +142,6 @@ if [[ -e $dirsystem/mpd_oled || -e $dirsystem/vuled || -e $dirsystem/vumeter ||
 		( ! $AUDIOOUTPUT && ! $BT_ONLY && ! $CAMILLADSP && ! -e $dirsystem/snapclientserver ) ]]; then
 	ln -sf $dirmpdconf/{conf/,}fifo.conf
 fi
-
 ### mpd restart ##########################################################################
 killProcess cmdlist
 systemctl restart mpd
@@ -195,9 +185,9 @@ fi
 if [[ -e $dirshm/startup && ! $BT_SINK && $mixer_current != $NAME ]]; then
 	notify output "Output Device" "$NAME"
 fi
-if [[ $UDEV ]]; then # output and volume changed
+if [[ $USBDAC ]]; then # output and volume changed
 	( 
-		[[ $UDEV == add ]] && sleep 0.5 # needs more time to be ready
+		[[ $USBDAC_ON ]] && sleep 0.5 # needs more time to be ready
 		volume.push $( volume.Mpd ) refresh
 		pushRefresh player
 	) & # fix: missing volume if foreground

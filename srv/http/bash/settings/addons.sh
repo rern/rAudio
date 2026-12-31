@@ -13,12 +13,6 @@ bar='<a class="cbm">  </a>'
 info='<a class="cby ck"> i </a>'
 warn='<a class="cbr cw"> ! </a>'
 
-title() {
-	echo "\
-<hr>
-$1
-<hr>"
-}
 getinstallzip() {
 	local repo url user
 	echo
@@ -39,7 +33,7 @@ installstart() { # $1-'u'=update
 	rm $0
 	read alias label branch < <( echo $1 )
 	title="<a class='cc'>$( jq -r .$alias.title $file_addons )</a>"
-	[[ $label != Rank || $label != Import ]] && title "$bar $label $title ..." || title "$bar $title ..."
+	echo "<hr>$bar ${label/Rank} $title ...<hr>"
 }
 installfinish() {
 	version=$( jq -r .$alias.version $file_addons )
@@ -58,11 +52,11 @@ uninstallstart() {
 	  exit 1
 # --------------------------------------------------------------------
 	fi
-	[[ $label != Update ]] && title "$bar Uninstall $title ..."
+	[[ $label != Update ]] && echo "<hr>$bar Uninstall $title ...<hr>"
 	. $file_uninst
 	rm $file_uninst
 }
 uninstallfinish() {
 	rm $diraddons/$alias &> /dev/null
-	[[ $label != Update ]] && title "$bar Done."
+	[[ $label != Update ]] && echo "<hr>$bar Done.<hr>"
 }
