@@ -1035,7 +1035,7 @@ $( '.img' ).on( 'click', function() {
 							] )
 						+ '<br>I²C'+ COMMON.sp( 21 ) +': '+ vcc1 + htmlLegend( 'red', '5V', 4 ) + scasdl
 						+ gnd
-						+'</p><br>'+ ICON( 'warning yl' ) +' I²C VCC - 5V to 3.3V modification'
+						+'</p><br>'+ ICON( 'warning yl' ) +' Separate LCD 5V from I²C 3.3V<br><gr>(5V LCD with I²C backpack only)</gr>'
 						+'<br><img style="margin: 5px 0 0; width: 120px; height: auto;" src="/assets/img/i2cbackpack.jpg">'
 		, mpd_oled      : gpiopin
 						+ '<br>I²C:'+ scasdl
