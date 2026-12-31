@@ -13,12 +13,11 @@ args2var "$1"
 case $CMD in
 
 audio )
-	config=$( grep -Ev "^dtparam=audio=|^dtoverlay=vc4-kms-v3d" $file_config )
+	config=$( grep -Ev "^dtoverlay=vc4-kms-v3d" $file_config )
 	headphoneSet $ON
 	if [[ $ON ]]; then
 		config+='
-dtoverlay=vc4-kms-v3d
-dtparam=audio=on'
+dtoverlay=vc4-kms-v3d'
 	else
 		systemctl -q is-enabled localbrowser && config+='
 dtoverlay=vc4-kms-v3d,noaudio'
@@ -96,29 +95,33 @@ force_eeprom_read=0"
 	configTxt
 	;;
 i2smodule )
-	prevaplayname=$( getContent $dirsystem/audio-aplayname )
 	cirrusconf=/etc/modprobe.d/cirrus.conf
 	headphoneSet
-	config=$( grep -Ev "gpio=25=op,dh|^dtparam=(i2s=on|audio=)|^dtoverlay=($prevaplayname|vc4-kms-v3d)" $file_config )
-	if [[ $APLAYNAME ]]; then
+	config=$( grep -Ev "gpio=25=op,dh|^dtparam=i2s=on|^dtoverlay=vc4-kms-v3d" $file_config )
+	if [[ -e $dirsystem/i2smodule ]]; then
+		i2smodule=$( < $dirsystem/i2smodule )
+		prev_driver=$( jq -r --arg i2smodule "$i2smodule" '.[$i2smodule]' /srv/http/assets/data/system-i2s.json )
+		config=$( grep -v dtoverlay=$prev_driver <<< $config )
+	fi
+	if [[ $DRIVER ]]; then
 		config+="
 dtparam=i2s=on
-dtoverlay=$APLAYNAME"
-		[[ $OUTPUT == 'Pimoroni Audio DAC SHIM' ]] && config+="
+dtoverlay=$DRIVER"
+		[[ $I2SMODULE == 'Pimoroni Audio DAC SHIM' ]] && config+="
 gpio=25=op,dh"
 		! grep -q gpio-shutdown $file_config && systemctl disable --now powerbutton
-		echo $APLAYNAME > $dirsystem/audio-aplayname
-		echo $OUTPUT | tee $dirsystem/audio-{output,i2smodule} > /dev/null
-		if [[ $APLAYNAME == cirrus-wm5102 ]]; then
+		echo $I2SMODULE | tee $dirsystem/{audio_device,i2smodule} > /dev/null
+		if [[ $DRIVER == cirrus-wm5102 ]]; then
 			[[ ! -e $cirrusconf ]] && echo softdep arizona-spi pre: arizona-ldo1 > $cirrusconf
-			echo $OUTPUTTYPE > $dirsystem/audio-wm5102
-			aplay -l | grep -q wm5102 && $dirsettings/player-wm5102.sh "$OUTPUTTYPE"
+			echo $OUTPUT > $dirsystem/audio-wm5102
+			aplay -l | grep -q wm5102 && $dirsettings/player-wm5102.sh "$OUTPUT"
 		else
 			rm -f $cirrusconf
-			[[ $APLAYNAME == wm8960-soundcard ]] && I2CSET=1
+			[[ $DRIVER == wm8960-soundcard ]] && I2CSET=1
 		fi
 	else
-		rm -f $dirsystem/audio-{aplayname,output,i2smodule} $cirrusconf
+		rm -f $dirsystem/i2smodule $cirrusconf
+		cut -d'"' -f2 $dirshm/devices > $dirsystem/audio_device # default to 1st device
 	fi
 	configTxt
 	;;

@@ -106,10 +106,9 @@ data+=$( dataEnabled \
 storage=$( $dirsettings/system-storage.sh )
 ##########
 data+='
-, "audio"          : '$( grep -qE -m1 '^dtparam=audio=on|vc4-kms-v3d$' $file_config && echo true )'
-, "audioaplayname" : "'$( getContent $dirsystem/audio-aplayname )'"
+, "audio"          : '$( grep -qE -m1 vc4-kms-v3d$ $file_config && echo true )'
 , "hostname"       : "'$( hostname )'"
-, "i2smodule"      : "'$( getContent $dirsystem/audio-i2smodule )'"
+, "i2smodule"      : "'$( getContent $dirsystem/i2smodule )'"
 , "ip"             : "'$( ipAddress )'"
 , "lan"            : '$( [[ $( netDevice e ) ]] && echo true )'
 , "list"           : { "storage": '$storage' }

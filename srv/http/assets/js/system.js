@@ -100,7 +100,7 @@ var CONFIG        = {
 	}
 	, bluetooth     : values => BLUETOOTH( values )
 	, i2smodule     : () => {
-		if ( S.audioaplayname === 'cirrus-wm5102' ) {
+		if ( /WM5102|^Wolfson/.test( S.i2smodule ) ) {
 			UTIL.wm5102();
 		} else {
 			SETTING( 'i2smodule', values => {
@@ -894,11 +894,11 @@ var UTIL          = {
 	}
 	, wm5102        : () => {
 		SETTING( 'audio-wm5102', data => {
-			var icon   = 'i2s';
-			var output = $( '#i2smodule' ).find( ':selected' ).text();
+			var icon      = 'i2s';
+			var i2smodule = $( '#i2smodule' ).find( ':selected' ).text();
 			INFO( {
 				  icon         : icon
-				, title        : output
+				, title        : i2smodule
 				, list         : [ 'Output', 'select', {
 					  Headphones : 'HPOUT1 Digital'
 					, 'Line out' : 'HPOUT2 Digital'
@@ -909,8 +909,8 @@ var UTIL          = {
 				, values       : data.outputtype
 				, checkchanged : S.i2smodule
 				, ok           : () => {
-					NOTIFY( icon, output, 'Change ...' );
-					BASH( [ 'i2smodule', 'cirrus-wm5102', output, _INFO.val(), 'CMD APLAYNAME OUTPUT OUTPUTTYPE' ] );
+					NOTIFY( icon, i2smodule, 'Change ...' );
+					BASH( [ 'i2smodule', 'cirrus-wm5102', i2smodule, _INFO.val(), 'CMD DRIVER I2SMODULE OUTPUT' ] );
 				}
 			} );
 		} );
@@ -1112,21 +1112,21 @@ $( '#storage' ).on( 'click', 'li', function( e ) {
 	MENU.show( $li );
 } );
 $( '#i2smodule' ).on( 'input', function() {
-	var aplayname = this.value;
-	var output    = $( this ).find( ':selected' ).text();
+	var driver    = this.value;
+	var i2smodule = $( this ).find( ':selected' ).text();
 	var icon      = 'i2smodule';
 	var title     = 'Audio - I²S';
-	if ( aplayname === S.i2smodule ) return
+	if ( i2smodule === S.i2smodule ) return
 
-	if ( aplayname === 'cirrus-wm5102' ) {
+	if ( driver === 'cirrus-wm5102' ) {
 		UTIL.wm5102();
 	} else {
-		BASH( [ 'i2smodule', aplayname, output, 'CMD APLAYNAME OUTPUT' ] );
-		if ( ! aplayname ) {
+		BASH( [ 'i2smodule', driver, i2smodule, 'CMD DRIVER I2SMODULE' ] );
+		if ( driver ) {
+			var msg = S.i2smodule ? 'Change ...' : 'Enable ...';
+		} else {
 			UTIL.i2smodule.hide();
 			var msg = 'Disable ...';
-		} else {
-			var msg = S.i2smodule ? 'Change ...' : 'Enable ...';
 		}
 		NOTIFY( icon, title, msg );
 	}

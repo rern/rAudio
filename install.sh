@@ -5,14 +5,17 @@ alias=r1
 . /srv/http/bash/settings/addons.sh
 
 # 20261229
-if grep -q dtparam=i2s=on /boot/config.txt && [[ ! -e $dirsystem/audio-i2smodule ]]; then
-	cp $dirsystem/audio-{output,i2smodule}
+if grep -q dtparam=i2s=on /boot/config.txt && [[ ! -e $dirsystem/i2smodule ]]; then
+	mv $dirsystem/audio{-output,_device}
+	cp $dirsystem/{audio_device,i2smodule}
+	rm -f $dirsystem/audio-*
 fi
 
-rm -f /etc/pacman .d/hooks/90-systemd-update.hook
+rm -f /etc/pacman.d/hooks/90-systemd-update.hook
 
 if [[ -e /boot/kernel.img && $( pacman -Q linux-rpi-legacy ) != *6.18.70-1 ]]; then
 	packages+=' linux-rpi-legacy'
+	sed -i '/^hdmi_drive=2/ d' /boot/config.txt
 fi
 
 dir=/etc/udev/rules.d

@@ -102,21 +102,20 @@ lan )
 	statusCmd "ip -s link show dev $lan"
 	;;
 mixer )
-	cmd='amixer scontents'
-	devices="\
-<bll># $cmd</bll>"
+	cmd="\
+<bll># amixer scontents</bll>"
 	card=$( getVar card $dirshm/output )
-	aplayname=$( aplay -l | awk -F'[][]' '/^card $card/ {print $2}' )
-	if [[ $aplayname != RPi-Cirrus ]]; then
-		mixers=$( $cmd )
-		[[ ! $mixers ]] && mixers="<gr>(card $card: no mixers)</gr>"
-		devices+="
-$mixers"
-	else
-		devices+="
+	if [[ $( aplay -l | awk -F'[][]' '/^card $card/ {print $2}' ) == RPi-Cirrus ]]; then
+		echo "\
+$cmd
 (custom controls)"
+	else
+		mixers=$( amixer scontents )
+		[[ ! $mixers ]] && mixers="<gr>(card $card: no mixers)</gr>"
+		echo "\
+$cmd
+$mixers"
 	fi
-	echo "$devices"
 	;;
 mpdignore )
 	files=$( < $dirmpd/mpdignorelist )

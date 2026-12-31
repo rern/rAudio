@@ -58,7 +58,7 @@ custom )
 	fi
 	;;
 device )
-	echo $DEVICE > $dirsystem/audio-output
+	echo $DEVICE > $dirsystem/audio_device
 	$dirsettings/player-conf.sh
 	;;
 devicewithbt )

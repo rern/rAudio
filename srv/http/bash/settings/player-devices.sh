@@ -27,7 +27,7 @@
 #    - hdmi only (vc4-kms-v3d driver)
 #    - vc4hdmi without I - single port, not rpi 4, 5
 
-devices=$( awk -v i2smodule="$( getContent $dirsystem/audio-i2smodule )" '
+devices=$( awk -v i2smodule="$( getContent $dirsystem/i2smodule )" '
 	!/Loopback/ && match($0, /^ *([0-9]+) +\[[^]]+\]: *([^ ]+) - *(.+)$/, m) {
 		card = m[1]; driver = m[2]; name = m[3]
 		sub(/ +$/, "", name)
@@ -61,12 +61,12 @@ devices=$( awk -v i2smodule="$( getContent $dirsystem/audio-i2smodule )" '
 tail -n 1 <<< $devices > $dirshm/devices # { "name": "device", ... }
 if [[ $USBDAC_ON ]]; then # $USBDAC_* from player-conf.sh
 	read _ CARD _ NAME < <( grep ^usb <<< $devices | tail -n 1 )
-	mv $dirsystem/audio-output{,.backup} # for restore on $USBDAC_OFF
-	echo $NAME > $dirsystem/audio-output
+	mv $dirsystem/audio_device{,.backup} # for restore on $USBDAC_OFF
+	echo $NAME > $dirsystem/audio_device
 else
-	[[ $USBDAC_OFF ]] && mv $dirsystem/audio-output{.backup,} &> /dev/null
-	audio_output=$( getContent $dirsystem/audio-output ) # set by select devices
-	read _ CARD _ NAME < <( grep "$audio_output$" <<< $devices )
+	[[ $USBDAC_OFF ]] && mv $dirsystem/audio_device{.backup,} &> /dev/null
+	audio_device=$( getContent $dirsystem/audio_device ) # set by select devices
+	read _ CARD _ NAME < <( grep "$audio_device$" <<< $devices )
 fi
 if [[ ! $CARD ]]; then
 	read _ CARD _ NAME < <( grep ^i2s <<< $devices )
