@@ -102,20 +102,15 @@ lan )
 	statusCmd "ip -s link show dev $lan"
 	;;
 mixer )
-	cmd="\
-<bll># amixer scontents</bll>"
-	card=$( getVar card $dirshm/output )
-	if [[ $( aplay -l | awk -F'[][]' '/^card $card/ {print $2}' ) == RPi-Cirrus ]]; then
-		echo "\
-$cmd
-(custom controls)"
+	if grep -q cirrus-wm5102 /boot/config.txt; then
+		mixers="(cirrus-wm5102 custom controls)"
 	else
 		mixers=$( amixer scontents )
-		[[ ! $mixers ]] && mixers="<gr>(card $card: no mixers)</gr>"
-		echo "\
-$cmd
-$mixers"
+		[[ ! $mixers ]] && mixers='<gr>(no mixers)</gr>'
 	fi
+	echo "\
+<bll># amixer scontents</bll>
+$mixers"
 	;;
 mpdignore )
 	files=$( < $dirmpd/mpdignorelist )
