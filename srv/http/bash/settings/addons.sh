@@ -33,13 +33,20 @@ installstart() { # $1-'u'=update
 	rm $0
 	read alias label branch < <( echo $1 )
 	title="<a class='cc'>$( jq -r .$alias.title $file_addons )</a>"
-	echo "<hr>$bar ${label/Rank} $title ...<hr>"
+	title "$bar ${label/Rank} $title ..."
 }
 installfinish() {
 	version=$( jq -r .$alias.version $file_addons )
 	[[ $version != null ]] && echo $version > $diraddons/$alias
 	echo "
 $bar Done.
+<hr>
+"
+}
+title() {
+	echo "\
+<hr>
+$1
 <hr>
 "
 }
@@ -52,11 +59,11 @@ uninstallstart() {
 	  exit 1
 # --------------------------------------------------------------------
 	fi
-	[[ $label != Update ]] && echo "<hr>$bar Uninstall $title ...<hr>"
+	[[ $label != Update ]] && title "$bar Uninstall $title ..."
 	. $file_uninst
 	rm $file_uninst
 }
 uninstallfinish() {
 	rm $diraddons/$alias &> /dev/null
-	[[ $label != Update ]] && echo "<hr>$bar Done.<hr>"
+	[[ $label != Update ]] && title "$bar Done."
 }
