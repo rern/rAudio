@@ -4,14 +4,12 @@ alias=r1
 
 . /srv/http/bash/settings/addons.sh
 
-# 20261229
+# 20261231
 if grep -q dtparam=i2s=on /boot/config.txt && [[ ! -e $dirsystem/i2smodule ]]; then
 	mv $dirsystem/audio{-output,_device}
 	cp $dirsystem/{audio_device,i2smodule}
-	rm -f $dirsystem/audio-*
+	rm -f $dirsystem/audio-* /etc/pacman.d/hooks/90-systemd-update.hook
 fi
-
-rm -f /etc/pacman.d/hooks/90-systemd-update.hook
 
 if [[ -e /boot/kernel.img && $( pacman -Q linux-rpi-legacy ) != *6.18.70-1 ]]; then
 	packages+=' linux-rpi-legacy'
@@ -28,7 +26,7 @@ if [[ -e $dir/cdrom.rules ]]; then
 	for file in /etc/conf.d/devmon /etc/udevil/udevil.conf; do
 		curl -sLo $file https://github.com/rern/rOS/raw/refs/heads/main$file
 	done
-	systemctl restart devmon@http
+	restart+=' devmon@http'
 fi
 
 if [[ -e /bin/firefox && ! -e /bin/xdotool ]]; then
