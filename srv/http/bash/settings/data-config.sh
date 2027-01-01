@@ -88,7 +88,7 @@ lcdchar )
 		else
 			values='"P0": 21, "PIN_RS": 15, "P1": 22, "PIN_RW": 18, "P2": 23, "PIN_E": 16, "P3": 24'
 		fi
-		values='{ "INF": "'$INF'", "COLS": 20, "CHARMAP": "A00", '$values', "BACKLIGHT": false }'
+		values='{ "INF": "'$INF'", "COLS": 20, "ROWS": 4, "CHARMAP": "A00", '$values', "BACKLIGHT": false }'
 	fi
 	echo '{ "values": '$values', "current": "'$INF'"'$address' }'
 	;;

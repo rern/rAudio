@@ -356,15 +356,10 @@ var UTIL          = {
 			[ 'Pins: &emsp; D4', 'RS', 'D5', 'RW', 'D6', 'E', 'D7' ].forEach( ( k, i ) => {
 				list.push( [ k, 'select', { kv: UTIL.board2bcm, sameline: i % 2 == 0 && k !== 'D7' } ] );
 			} );
-			INFO( {
-				  ...UTIL.lcdchar.json
-				, tab          : [ () => SETTING( 'lcdchar i2c', CONFIG.lcdchar ), '' ]
-				, message      : UTIL.gpiosvg
-				, list         : UTIL.lcdchar.list( list )
-				, boxwidth     : 70
-				, values       : data.values
-				, checkchanged : S.lcdchar && data.current === 'gpio'
-				, beforeshow   : () => $( '#infoList label' ).css( 'width', '70px' )
+			UTIL.lcdchar.info( {
+				  inf  : 'gpio'
+				, list : list
+				, data : data
 			} );
 		}
 		, i2c  : data => {
@@ -399,41 +394,52 @@ var UTIL          = {
 												}
 											} ]
 			];
+			UTIL.lcdchar.info( {
+				  inf  : 'i2c'
+				, list : list
+				, data : data
+			} );
+		}
+		, info : json => {
+			var i2c = json.inf === 'i2c';
+			var fn  = () => SETTING( 'lcdchar '+ ( i2c ? 'gpio' : 'i2c' ), CONFIG.lcdchar );
+			var tab = i2c ? [ '', fn ] : [ fn, '' ];
 			INFO( {
-				  ...UTIL.lcdchar.json
-				, tab          : [ '', () => SETTING( 'lcdchar gpio', CONFIG.lcdchar ) ]
-				, list         : UTIL.lcdchar.list( list )
-				, values       : data.values
-				, checkchanged : S.lcdchar && data.current === 'i2c'
+				  icon         : 'lcdchar'
+				, title        : 'Character LCD'
+				, tablabel     : [ 'I&#178;C', 'GPIO' ]
+				, tab          : tab
+				, boxwidth     : i2c ? '' : 70
+				, message      : i2c ? '' : UTIL.gpiosvg
+				, list         : UTIL.lcdchar.list( json.list )
+				, values       : json.data.values
+				, checkchanged : S.lcdchar && json.data.current === json.inf
 				, beforeshow   : () => {
 					$( '#infoList label' ).css( 'width', '70px' );
-					$( '#infoList select' ).eq( 0 ).on( 'input', function() {
-						$( '#infoList tr' ).eq( 6 ).toggleClass( 'hide', ! /^[UW]/.test( this.value ) );
-					} ).trigger( 'input' );
-					
+					if ( i2c ) {
+						$( '#infoList select' ).eq( 0 ).on( 'input', function() {
+							$( '#infoList tr' ).eq( 7 ).toggleClass( 'hide', ! /^[UW]/.test( this.value ) );
+						} ).trigger( 'input' );
+					}
+				}
+				, cancel   : SWITCH.cancel
+				, ok       : () => {
+					var val = _INFO.val();
+					if ( ! /^[UW]/.test( val.CHIP[ 0 ] ) ) delete val.COLOR;
+					if ( val.COLS === 202 ) {
+						val.COLS = 20;
+						val.ROWS = 2;
+					}
+					COMMON.json.save( 'lcdchar', val );
+					SWITCH.enable();
 				}
 			} );
 		}
-		, json : {
-			  icon       : 'lcdchar'
-			, title      : 'Character LCD'
-			, tablabel   : [ 'I&#178;C', 'GPIO' ]
-			, cancel   : SWITCH.cancel
-			, ok       : () => {
-				var val = _INFO.val();
-				if ( ! /^[UW]/.test( val.CHIP[ 0 ] ) ) delete val.COLOR;
-				if ( val.COLS === 202 ) {
-					val.COLS = 20;
-					val.ROWS = 2;
-				}
-				COMMON.json.save( 'lcdchar', val );
-				SWITCH.enable();
-			}
-		}
 		, list : list => [
-			  [ 'Type',                 'hidden' ]
-			, [ 'Size',                 'radio',  { kv: { '20x4': 20, /*'20x2': 202,*/ '16x2': 16 }, colspan: 3 } ]
-			, [ 'Character Map',        'radio',  { kv: [ 'A00', 'A02' ],           colspan: 3 } ]
+			  [ 'Type',                      'hidden' ]
+			, [ 'Column',                    'radio', { kv: [ 20, 16 ],   colspan: 3 } ]
+			, [ 'Row',                       'radio', { kv: [  4,  2 ],       colspan: 3 } ]
+			, [ 'Character Map',             'radio', { kv: [ 'A00', 'A02' ], colspan: 3 } ]
 			, ...list
 			, [ 'Idle sleep <gr>(60s)</gr>', 'checkbox' ]
 		]

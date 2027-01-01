@@ -4,6 +4,14 @@ alias=r1
 
 . /srv/http/bash/settings/addons.sh
 
+# 20270111
+file=$dirsystem/lcdchar.json
+if ! grep -q ROWS $file; then
+	rows='"ROWS": '
+	[[ $( jq .COLS $file ) == 20 ]] && rows+=4 || rows+=2
+	sed -i "/CHARMAP/ i\  $rows," $file
+fi
+
 # 20261231
 if grep -q dtparam=i2s=on /boot/config.txt && [[ ! -e $dirsystem/i2smodule ]]; then
 	mv $dirsystem/audio{-output,_device}
