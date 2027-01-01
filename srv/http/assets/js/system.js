@@ -401,14 +401,13 @@ var UTIL          = {
 			} );
 		}
 		, info : json => {
-			var i2c = json.inf === 'i2c';
-			var fn  = () => SETTING( 'lcdchar '+ ( i2c ? 'gpio' : 'i2c' ), CONFIG.lcdchar );
-			var tab = i2c ? [ '', fn ] : [ fn, '' ];
+			var i2c    = json.inf === 'i2c';
+			var fn_tab = () => SETTING( 'lcdchar '+ ( i2c ? 'gpio' : 'i2c' ), CONFIG.lcdchar );
 			INFO( {
 				  icon         : 'lcdchar'
 				, title        : 'Character LCD'
 				, tablabel     : [ 'I&#178;C', 'GPIO' ]
-				, tab          : tab
+				, tab          : i2c ? [ '', fn_tab ] : [ fn_tab, '' ]
 				, boxwidth     : i2c ? '' : 70
 				, message      : i2c ? '' : UTIL.gpiosvg
 				, list         : UTIL.lcdchar.list( json.list )
