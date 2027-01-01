@@ -364,21 +364,21 @@ var UTIL          = {
 		}
 		, i2c  : data => {
 			var list = [
-				  [ 'Address',    'radio',  { kv: data.address } ]
-				, [ 'Chip',       'select', { kv: {
-													  'Auto-detect'       : 'auto'
-													, 'AiP31068'          : 'AiP31068'
-													, 'MCP23008'          : 'MCP23008'
-													, 'MCP23017 (Bank A)' : 'MCP23017'
-													, 'MCP23017 (Bank B)' : 'MCP23017B'
-													, 'PCF8574'           : 'PCF8574'
-													, 'ST7032i'           : 'ST7032i'
-													, 'US2066 / SSD1311'  : 'US2066'
-													, 'WS0010 / RS0010'   : 'WS0010'
+				  [ 'Address',   'radio',  { kv: data.address } ]
+				, [ 'Chip',      'select', { kv: {
+													  'Auto-detect'             : 'auto'
+													, 'AiP31068 (RGB)'          : 'AiP31068'
+													, 'MCP23008'                : 'MCP23008'
+													, 'MCP23017 (Bank A)'       : 'MCP23017'
+													, 'MCP23017 (Bank B)'       : 'MCP23017B'
+													, 'PCF8574'                 : 'PCF8574'
+													, 'ST7032i (RGB)'           : 'ST7032i'
+													, 'US2066 / SSD1311 (OLED)' : 'US2066'
+													, 'WS0010 / RS0010 (OLED)'  : 'WS0010'
 												}
 												, nosort: true
 											} ]
-				, [ 'OLED color', 'select', { kv: {
+				, [ 'RGB backlight', 'select', { kv: {
 													  White   : '#ffffff'
 													, Warm    : '#ffbe6e'
 													, Amber   : '#ff8c00'
@@ -418,14 +418,16 @@ var UTIL          = {
 					$( '#infoList label' ).css( 'width', '70px' );
 					if ( i2c ) {
 						$( '#infoList select' ).eq( 0 ).on( 'input', function() {
-							$( '#infoList tr' ).eq( 7 ).toggleClass( 'hide', ! /^[UW]/.test( this.value ) );
+							var label = $( this ).find( 'option:selected' ).text();
+							$( '#infoList tr' ).eq( 7 ).toggleClass( 'hide', ! label.endsWith('(RGB)') );
 						} ).trigger( 'input' );
 					}
 				}
 				, cancel   : SWITCH.cancel
 				, ok       : () => {
-					var val = _INFO.val();
-					if ( ! /^[UW]/.test( val.CHIP[ 0 ] ) ) delete val.COLOR;
+					var val   = _INFO.val();
+					var label = $( '#infoList select' ).eq( 0 ).find( 'option:selected' ).text();
+					if ( ! i2c || ! label.endsWith('(RGB)') ) delete val.COLOR;
 					COMMON.json.save( 'lcdchar', val );
 					SWITCH.enable();
 				}
@@ -433,8 +435,8 @@ var UTIL          = {
 		}
 		, list : list => [
 			  [ 'Type',                      'hidden' ]
-			, [ 'Column',                    'radio', { kv: [ 40, 20, 16 ],   colspan: 3 } ]
-			, [ 'Row',                       'radio', { kv: [  4,  2 ],       colspan: 3 } ]
+			, [ 'Width',                     'radio', { kv: [ 40, 20, 16 ],   colspan: 3 } ]
+			, [ 'Height',                    'radio', { kv: [  4,  2 ],       colspan: 3 } ]
 			, [ 'Character Map',             'radio', { kv: [ 'A00', 'A02' ], colspan: 3 } ]
 			, ...list
 			, [ 'Idle sleep <gr>(60s)</gr>', 'checkbox' ]
