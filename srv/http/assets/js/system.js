@@ -1033,10 +1033,12 @@ $( '.img' ).on( 'click', function() {
 								, [ 'grn', 'E',    16 ]
 								, [ 'grn', 'D4-7', '21-24' ]
 							] )
-						+ '<br>I²C'+ COMMON.sp( 21 ) +': '+ vcc1 + htmlLegend( 'red', '5V', 4 ) + scasdl
+						+ '<br>I²C'+ COMMON.sp( 21 ) +': '+ vcc1 + scasdl
 						+ gnd
-						+'</p><br>'+ ICON( 'warning yl' ) +' Separate LCD 5V from I²C 3.3V<br><gr>(5V LCD with I²C backpack only)</gr>'
-						+'<br><img style="margin: 5px 0 0; width: 120px; height: auto;" src="/assets/img/i2cbackpack.jpg">'
+						+'<br><br>'
+						+ ICON( 'warning yl' ) +' 5V LCD with I²C backpack <gr>(most models)</gr>:'
+						+'<br>LCD :'+ htmlLegend( 'red', 'VDD', 4 ) +'<gr>(separately supply 5V to fix contrast)<gr></p>'
+						+'<img style="margin: 5px 0 0; width: 120px; height: auto;" src="/assets/img/i2cbackpack.jpg">'
 		, mpd_oled      : gpiopin
 						+ '<br>I²C:'+ scasdl
 						+ '<br>SPI:'+ htmlLegend( [
@@ -1058,9 +1060,11 @@ $( '.img' ).on( 'click', function() {
 	}
 	var list    = '<br><img src="/assets/img/'+ name +'.jpg">';
 	if ( name in txt ) list += txt[ name ];
+	var pins0   = [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26 ];
+	var pins1   = [ 13, 12, 11, 10,  8,  7 ];
 	var pinhide = {
-		  lcdchar  : [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26,     19,         13, 12, 11, 10, 8, 7 ]
-		, mpd_oled : [ 40, 38, 37, 36, 35, 33, 32, 31, 29, 26, 21,     16, 15, 13, 12, 11, 10, 8, 7 ]
+		  lcdchar  : [ ...pins0,     19,         ...pins1 ]
+		, mpd_oled : [ ...pins0, 21,     16, 15, ...pins1 ]
 	}
 	INFO( {
 		  icon       : title[ name ][ 1 ] || name
@@ -1075,7 +1079,7 @@ $( '.img' ).on( 'click', function() {
 				} );
 			}
 			$( '#infoList svg .power' ).toggleClass( 'hide', [ 'mpd_oled', 'rotaryencoder' ].includes( name ) );
-			$( '#infoList svg .mpd_oled' ).toggleClass( 'hide', name !== 'mpd_oled' );
+			$( '#infoList svg .p1' ).toggleClass( 'hide', ! [ 'lcdchar', 'mpd_oled' ].includes( name ) );
 		}
 		, okno       : true
 	} );
