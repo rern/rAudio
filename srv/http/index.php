@@ -1,6 +1,14 @@
 <?php
 include 'common.php';
 
+if ( ! empty( $_GET ) ) { // url playback API: IP_ADDRESS?cmd=ACTION (ACTION: pause/play/stop)
+	exec( '/srv/http/bash/cmd.sh "playback
+'.$_GET[ 'cmd' ].'
+CMD ACTION"' );
+	http_response_code( 204 );
+	exit;
+}
+
 function buttonSet( $array, $class = '', $prefix = '' ) {
 	$icons = '';
 	foreach( $array as $a ) {
