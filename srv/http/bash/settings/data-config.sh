@@ -70,8 +70,9 @@ lcdchar )
 		[[ $INF ]] && EXISTING=1 || INF=i2c
 	fi
 	if [[ $INF == i2c ]]; then
-		address=$( lcdchar --detect | jq -c 'map({ (.address_hex): .address }) | add' )
+		address=$( lcdchar --detect | jq -c 'map({ (.address_hex): .address }) | add // empty' )
 		[[ ! $address ]] && address='{ "0x27": 39, "0x3f": 63 }'
+		address=', "address" : '$address
 	fi
 	if [[ $EXISTING ]]; then
 		values=$( < $fileconf )
@@ -89,7 +90,7 @@ lcdchar )
 		fi
 		values+=', "BACKLIGHT": false }'
 	fi
-	echo '{ "values": '$values', "current": "'$INF'", "address" : '$address' }'
+	echo '{ "values": '$values$address', "current": "'$INF'" }'
 	;;
 localbrowser )
 	echo '{
