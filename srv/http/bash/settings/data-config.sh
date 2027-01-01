@@ -70,27 +70,27 @@ lcdchar )
 		[[ $INF ]] && EXISTING=1 || INF=i2c
 	fi
 	if [[ $INF == i2c ]]; then
-		address=$( lcdchar --detect | jq -c 'map({ (.address_hex): .address }) | add // empty' )
-		[[ ! $address ]] && address='{ "0x27": 39, "0x3f": 63 }'
-		address=', "address" : '$address
+		I2C=1
+		address_hex=$( lcdchar --detect | jq -c 'map({ (.address_hex): .address }) | add // empty' )
+		[[ ! $address_hex ]] && address_hex='{ "0x27": 39, "0x3f": 63 }'
+		address=', "address": '$address_hex
 	fi
 	if [[ $EXISTING ]]; then
 		values=$( < $fileconf )
-		if [[ $INF == i2c ]]; then
+		if [[ $I2C ]]; then
 			ADDRESS=$( jq -r .ADDRESS <<< $values )
-			! grep -q $ADDRESS <( jq .[] <<< $address ) && values=$( jq '.ADDRESS = ""' <<< $values )
+			! grep -q $ADDRESS <( jq .[] <<< $address_hex ) && values=$( jq '.ADDRESS = ""' <<< $values )
 			! grep -q COLOR <<< $values && values=$( sed '/BACKLIGHT/ i\  "COLOR": "#ffffff",' <<< $values )
 		fi
 	else
-		values='{ "INF": "'$INF'", "COLS": 20, "CHARMAP": "A00"'
-		if [[ $INF == gpio ]]; then
-			values+=', "P0": 21, "PIN_RS": 15, "P1": 22, "PIN_RW": 18, "P2": 23, "PIN_E": 16, "P3": 24'
+		if [[ $I2C ]]; then
+			values='"ADDRESS": "39", "CHIP": "auto", "COLOR": "#ffffff"'
 		else
-			values+=', "ADDRESS": "39", "CHIP": "auto", "BACKLIGHT": false, "COLOR": "#ffffff"'
+			values='"P0": 21, "PIN_RS": 15, "P1": 22, "PIN_RW": 18, "P2": 23, "PIN_E": 16, "P3": 24'
 		fi
-		values+=', "BACKLIGHT": false }'
+		values='{ "INF": "'$INF'", "COLS": 20, "CHARMAP": "A00", '$values', "BACKLIGHT": false }'
 	fi
-	echo '{ "values": '$values$address', "current": "'$INF'" }'
+	echo '{ "values": '$values', "current": "'$INF'"'$address' }'
 	;;
 localbrowser )
 	echo '{
