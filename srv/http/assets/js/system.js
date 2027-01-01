@@ -425,10 +425,6 @@ var UTIL          = {
 				, ok       : () => {
 					var val = _INFO.val();
 					if ( ! /^[UW]/.test( val.CHIP[ 0 ] ) ) delete val.COLOR;
-					if ( val.COLS === 202 ) {
-						val.COLS = 20;
-						val.ROWS = 2;
-					}
 					COMMON.json.save( 'lcdchar', val );
 					SWITCH.enable();
 				}
