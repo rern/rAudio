@@ -414,6 +414,7 @@ var UTIL          = {
 				, values       : json.data.values
 				, checkchanged : S.lcdchar && json.data.current === json.inf
 				, beforeshow   : () => {
+					$( '#infoList input:radio' ).eq( 0 ).prop( 'disabled', 1 );
 					$( '#infoList label' ).css( 'width', '70px' );
 					if ( i2c ) {
 						$( '#infoList select' ).eq( 0 ).on( 'input', function() {
@@ -432,7 +433,7 @@ var UTIL          = {
 		}
 		, list : list => [
 			  [ 'Type',                      'hidden' ]
-			, [ 'Column',                    'radio', { kv: [ 20, 16 ],   colspan: 3 } ]
+			, [ 'Column',                    'radio', { kv: [ 40, 20, 16 ],   colspan: 3 } ]
 			, [ 'Row',                       'radio', { kv: [  4,  2 ],       colspan: 3 } ]
 			, [ 'Character Map',             'radio', { kv: [ 'A00', 'A02' ], colspan: 3 } ]
 			, ...list
