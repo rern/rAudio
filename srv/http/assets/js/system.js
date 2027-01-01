@@ -364,6 +364,7 @@ var UTIL          = {
 				, boxwidth     : 70
 				, values       : data.values
 				, checkchanged : S.lcdchar && data.current === 'gpio'
+				, beforeshow   : () => $( '#infoList label' ).css( 'width', '70px' )
 			} );
 		}
 		, i2c  : data => {
@@ -405,6 +406,7 @@ var UTIL          = {
 				, values       : data.values
 				, checkchanged : S.lcdchar && data.current === 'i2c'
 				, beforeshow   : () => {
+					$( '#infoList label' ).css( 'width', '70px' );
 					$( '#infoList select' ).eq( 0 ).on( 'input', function() {
 						$( '#infoList tr' ).eq( 6 ).toggleClass( 'hide', ! /^[UW]/.test( this.value ) );
 					} ).trigger( 'input' );
@@ -416,18 +418,21 @@ var UTIL          = {
 			  icon       : 'lcdchar'
 			, title      : 'Character LCD'
 			, tablabel   : [ 'I&#178;C', 'GPIO' ]
-			, beforeshow : () => $( '#infoList label' ).css( 'width', '70px' )
 			, cancel   : SWITCH.cancel
 			, ok       : () => {
 				var val = _INFO.val();
 				if ( ! /^[UW]/.test( val.CHIP[ 0 ] ) ) delete val.COLOR;
+				if ( val.COLS === 202 ) {
+					val.COLS = 20;
+					val.ROWS = 2;
+				}
 				COMMON.json.save( 'lcdchar', val );
 				SWITCH.enable();
 			}
 		}
 		, list : list => [
 			  [ 'Type',                 'hidden' ]
-			, [ 'Size',                 'radio',  { kv: { '20x4': 20, '16x2': 16 }, colspan: 3 } ]
+			, [ 'Size',                 'radio',  { kv: { '20x4': 20, /*'20x2': 202,*/ '16x2': 16 }, colspan: 3 } ]
 			, [ 'Character Map',        'radio',  { kv: [ 'A00', 'A02' ],           colspan: 3 } ]
 			, ...list
 			, [ 'Idle sleep <gr>(60s)</gr>', 'checkbox' ]
