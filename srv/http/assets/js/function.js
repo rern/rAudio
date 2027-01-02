@@ -1247,7 +1247,7 @@ var MENU      = {
 		// album mode  - path > tracks
 		// other modes - name > name-album > filtered tracks
 		V.list.path        = $LI.find( '.lipath' ).text() || $( '#mode-title' ).text();
-		V.list.name        = $LI.find( '.name' ).text() || '';
+		V.list.name        = $LI.find( V.list.licover ? '.lialbum' : '.name' ).text();
 		var track          = $LI.data( 'track' );
 		if ( track ) V.list.track = track;  // cue - in contextmenu
 		if ( ( D.tapaddplay || D.tapreplaceplay )
