@@ -141,24 +141,22 @@ mirror )
 	pushRefresh
 	;;
 monitor )
-	fbcon='fbcon=map:10 fbcon=font:ProFont6x11'
-	video='vt.global_cursor_default=0 video=DSI-1:720x1280@60,rotate=180'
-	sed -i -E "s/ $fbcon| $video//g" $file_cmdline
+	sed -i -E "s/ fbcon.*Font6x11| vt.global_cursor.*rotate=[0-9]*//g" $file_cmdline
 	config=$( grep -vE ':rotate=|display_auto_detect' $file_config )
+	rotate=$( getVar rotate $dirsystem/localbrowser.conf )
 	if [[ $ON ]]; then
-		sed -i "1 s/$/ $fbcon/" $file_cmdline
-		! grep -q vc4-kms-v3d <<< $config && config+='
-dtoverlay=vc4-kms-v3d,noaudio'
+		sed -i "1 s/$/ fbcon=map:10 fbcon=font:ProFont6x11/" $file_cmdline
 		if [[ $MODEL == rpidisplay2 ]]; then
-			sed -i "s/$/ $video/" $file_cmdline
+			case $rotate in
+				90 )  rotate=270;;
+				270 ) rotate=90;;
+			esac
+			sed -i "s/$/ vt.global_cursor_default=0 video=DSI-1:720x1280@60,rotate=$rotate/" $file_cmdline
 			config+='
-hdmi_ignore_hotplug=1
-display_auto_detect=1
-dtoverlay=vc4-kms-dsi-ili9881-5inch'
+display_auto_detect=1'
 		else
-			. <( grep ^ROTATE $dirsystem/localbrowser.conf )
 			config+="
-dtoverlay=$MODEL:rotate=$ROTATE"
+dtoverlay=$MODEL:rotate=$rotate"
 			calibrationconf=/etc/X11/xorg.conf.d/99-calibration.conf
 			[[ ! -e $calibrationconf ]] && cp /etc/X11/lcd0 $calibrationconf
 		fi
