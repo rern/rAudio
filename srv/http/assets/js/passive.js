@@ -119,6 +119,7 @@ W = {
 	, playlist  : data => {
 		if ( V.local || V.sort || $( '.pl-remove' ).length ) return
 		
+		var btn_controls = D.bars && data.pllength > S.pllength;
 		S.pllength       = data.pllength;
 		S.position       = data.position;
 		var playlisthome = V.playlist && V.playlisthome;
@@ -129,8 +130,9 @@ W = {
 				PLAYLIST.render.home();
 			}
 			BANNER_HIDE();
-		} else if ( playlisthome ) {
-			PLAYLIST.render.home( data );
+		} else {
+			if ( playlisthome ) PLAYLIST.render.home( data );
+			if ( btn_controls ) DISPLAY.controls();
 		}
 	}
 	, playlists : data => {

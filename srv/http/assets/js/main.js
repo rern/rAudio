@@ -912,14 +912,16 @@ $( '#page-library' ).on( 'click', '#lib-list .coverart', function() {
 		, mode    : 'album'
 		, string  : path
 	}
+	var album = $this.find( '.liname' ).text();
 	LIST( query, function( html ) {
 		var data = {
 			  html      : html
-			, modetitle : $this.find( '.liname' ).text()
+			, modetitle : album
 			, path      : path
 		}
 		LIBRARY.list( data );
 	} );
+	query.modetitle = album;
 	V.query.push( query );
 } ).press( {
 	  delegate : '.coverart'
